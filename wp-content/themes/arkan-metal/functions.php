@@ -1,0 +1,106 @@
+<?php
+/**
+ * Arkan Metal theme bootstrap.
+ * Presentation only — business logic lives in the Arkan Core plugin.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'ARKAN_THEME_VERSION', '1.0.0' );
+
+require_once get_template_directory() . '/inc/template-tags.php';
+require_once get_template_directory() . '/inc/seo.php';
+
+add_action( 'after_setup_theme', function () {
+	load_theme_textdomain( 'arkan-metal', get_template_directory() . '/languages' );
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
+	add_theme_support( 'responsive-embeds' );
+	add_theme_support( 'align-wide' );
+	add_theme_support( 'editor-styles' );
+	add_theme_support( 'custom-logo', array( 'height' => 80, 'width' => 104, 'flex-width' => true ) );
+	add_editor_style( 'assets/css/main.css' );
+	add_image_size( 'arkan-card', 640, 480, true );
+	add_image_size( 'arkan-wide', 1280, 720, true );
+	register_nav_menus( array(
+		'primary' => 'القائمة الرئيسية',
+		'footer'  => 'روابط التذييل',
+	) );
+} );
+
+/* Elementor: let Elementor Pro/Free locations take over header/footer if configured. */
+add_action( 'elementor/theme/register_locations', function ( $manager ) {
+	$manager->register_all_core_location();
+} );
+
+add_action( 'wp_enqueue_scripts', function () {
+	wp_enqueue_style( 'arkan-fonts', 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap', array(), null );
+	wp_enqueue_style( 'arkan-main', get_template_directory_uri() . '/assets/css/main.css', array(), ARKAN_THEME_VERSION );
+	wp_enqueue_script( 'arkan-main', get_template_directory_uri() . '/assets/js/main.js', array(), ARKAN_THEME_VERSION, true );
+	wp_script_add_data( 'arkan-main', 'strategy', 'defer' );
+	if ( is_page_template( 'page-templates/prices.php' ) ) {
+		wp_enqueue_script( 'arkan-prices', get_template_directory_uri() . '/assets/js/prices.js', array(), ARKAN_THEME_VERSION, true );
+		wp_localize_script( 'arkan-prices', 'ArkanPrices', array(
+			'rest' => esc_url_raw( rest_url( 'arkan/v1/' ) ),
+		) );
+	}
+	// Remove block library CSS on pages that do not use blocks.
+	if ( is_singular( array( 'marketplace_listing', 'trader_profile' ) ) || is_post_type_archive() || is_front_page() ) {
+		wp_dequeue_style( 'wp-block-library' );
+		wp_dequeue_style( 'global-styles' );
+	}
+} );
+
+add_filter( 'wp_resource_hints', function ( $urls, $relation ) {
+	if ( 'preconnect' === $relation ) {
+		$urls[] = array( 'href' => 'https://fonts.gstatic.com', 'crossorigin' );
+		$urls[] = 'https://fonts.googleapis.com';
+	}
+	return $urls;
+}, 10, 2 );
+
+/* Fallback menu when none is assigned. */
+function arkan_theme_default_menu() {
+	if ( ! function_exists( 'arkan_page_url' ) ) {
+		return;
+	}
+	$items = array(
+		home_url( '/' )                                         => 'الرئيسية',
+		get_post_type_archive_link( 'marketplace_listing' )    => 'سوق المعادن والخردة',
+		arkan_page_url( 'aluminum' )                            => 'سوق الألومنيوم',
+		arkan_page_url( 'prices' )                              => 'أسعار المعادن',
+		get_post_type_archive_link( 'trader_profile' )         => 'دليل التجار',
+		get_post_type_archive_link( 'market_news' )            => 'أخبار السوق',
+		arkan_page_url( 'about' )                               => 'من نحن',
+		arkan_page_url( 'contact' )                             => 'تواصل معنا',
+	);
+	$current = home_url( add_query_arg( array() ) );
+	echo '<ul>';
+	foreach ( $items as $url => $label ) {
+		$active = untrailingslashit( strtok( $current, '?' ) ) === untrailingslashit( $url ) || ( '/' !== wp_parse_url( $url, PHP_URL_PATH ) && str_starts_with( strtok( $current, '?' ), (string) $url ) );
+		echo '<li' . ( $active ? ' class="current-menu-item"' : '' ) . '><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li>';
+	}
+	echo '</ul>';
+}
+
+/* Admin notice if the core plugin is missing. */
+add_action( 'admin_notices', function () {
+	if ( ! function_exists( 'arkan_listing_data' ) ) {
+		echo '<div class="notice notice-error"><p>ثيم أركان ميتال يتطلب تفعيل إضافة <strong>Arkan Core</strong>.</p></div>';
+	}
+} );
+
+/* Body class for the active language direction. */
+add_filter( 'body_class', function ( $classes ) {
+	$classes[] = is_rtl() ? 'am-rtl' : 'am-ltr';
+	return $classes;
+} );
+
+/* Excerpt tuning for Arabic. */
+add_filter( 'excerpt_length', function () {
+	return 26;
+} );
+add_filter( 'excerpt_more', function () {
+	return '…';
+} );

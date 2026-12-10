@@ -1,0 +1,7 @@
+.local/
+wp-content/uploads/
+wp-content/languages/
+wp-content/upgrade/
+wp-content/debug.log
+*.log
+dist/

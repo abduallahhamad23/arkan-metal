@@ -1,0 +1,15 @@
+.arkan-admin .am-admin-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:16px 0 24px}
+.arkan-admin .am-admin-card{display:flex;flex-direction:column;gap:4px;padding:16px;background:#fff;border:1px solid #dcdcde;border-radius:8px;text-decoration:none;color:#20252B}
+.arkan-admin .am-admin-card strong{font-size:28px;line-height:1.1}
+.arkan-admin .am-admin-card.is-alert{border-color:#C8793A;box-shadow:inset 4px 0 0 #C8793A}
+.arkan-admin .am-actions{white-space:normal}
+.arkan-admin .am-actions .button{margin:2px 0}
+.arkan-admin .am-inline-form{display:inline-flex;gap:4px;margin:2px 0}
+.arkan-admin .am-inline-form input[type=text]{width:130px}
+.arkan-admin .am-danger,.am-danger{color:#b32d2e}
+.arkan-admin tr.am-focus td{background:#fff7ec}
+.am-status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#f0f0f1;color:#50575e}
+.am-status--approved{background:#e7f6ec;color:#0f7b3a}
+.am-status--pending{background:#fff4e0;color:#8a5300}
+.am-status--rejected,.am-status--suspended{background:#fcebea;color:#b32d2e}
+.am-status--expired,.am-status--paused{background:#eef0f2;color:#50575e}

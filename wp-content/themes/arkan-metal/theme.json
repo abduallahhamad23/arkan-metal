@@ -1,0 +1,33 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 2,
+	"settings": {
+		"appearanceTools": true,
+		"layout": { "contentSize": "760px", "wideSize": "1240px" },
+		"color": {
+			"defaultPalette": false,
+			"palette": [
+				{ "slug": "charcoal", "name": "Industrial charcoal", "color": "#20252B" },
+				{ "slug": "silver", "name": "Metallic silver", "color": "#AEB6BF" },
+				{ "slug": "copper", "name": "Copper", "color": "#C8793A" },
+				{ "slug": "gold", "name": "Brand gold", "color": "#C9A25A" },
+				{ "slug": "white", "name": "White", "color": "#FFFFFF" },
+				{ "slug": "light", "name": "Industrial gray", "color": "#F3F5F6" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{ "slug": "plex-arabic", "name": "IBM Plex Sans Arabic", "fontFamily": "\"IBM Plex Sans Arabic\", Cairo, Tahoma, sans-serif" }
+			],
+			"fontSizes": [
+				{ "slug": "small", "name": "Small", "size": "15px" },
+				{ "slug": "medium", "name": "Medium", "size": "18px" },
+				{ "slug": "large", "name": "Large", "size": "24px" },
+				{ "slug": "x-large", "name": "XL", "size": "34px" }
+			]
+		}
+	},
+	"styles": {
+		"typography": { "fontFamily": "var(--wp--preset--font-family--plex-arabic)" }
+	}
+}

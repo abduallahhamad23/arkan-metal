@@ -1,0 +1,14 @@
+/*
+Theme Name:   Arkan Metal
+Theme URI:    https://arkanmetal.com
+Author:       ARKAN METAL
+Description:  ثيم مخصص وخفيف لمنصة أركان ميتال – سوق المعادن والخردة في مصر. عربي بالكامل مع دعم RTL، متوافق مع Gutenberg وElementor. يتطلب إضافة Arkan Core.
+Version:      1.0.0
+Requires at least: 6.4
+Requires PHP: 8.0
+License:      GPL-2.0-or-later
+Text Domain:  arkan-metal
+Tags:         rtl-language-support, custom-menu, featured-images, translation-ready
+*/
+
+/* Styles live in assets/css/main.css (enqueued in functions.php). */

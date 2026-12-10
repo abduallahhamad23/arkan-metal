@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "arkan-wp",
+      "runtimeExecutable": "C:/xampp1/php/php.exe",
+      "runtimeArgs": ["-S", "localhost:8088", "-t", ".local/wordpress", ".local/router.php"],
+      "port": 8088
+    }
+  ]
+}

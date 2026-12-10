@@ -1,0 +1,55 @@
+# Local development stack for ARKAN METAL.
+#   docker compose up -d        -> http://localhost:8088
+#   docker compose run --rm cli  wp <command>
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: arkan
+      MARIADB_USER: arkan
+      MARIADB_PASSWORD: arkan_dev_pw
+      MARIADB_ROOT_PASSWORD: arkan_root_dev_pw
+    volumes:
+      - db:/var/lib/mysql
+    restart: unless-stopped
+
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    depends_on: [db]
+    ports:
+      - "8088:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: arkan
+      WORDPRESS_DB_USER: arkan
+      WORDPRESS_DB_PASSWORD: arkan_dev_pw
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_DEBUG_LOG', true );
+        define( 'WP_DEBUG_DISPLAY', false );
+        define( 'DISALLOW_FILE_EDIT', true );
+    volumes:
+      - wp:/var/www/html
+      - ./wp-content/plugins/arkan-core:/var/www/html/wp-content/plugins/arkan-core
+      - ./wp-content/themes/arkan-metal:/var/www/html/wp-content/themes/arkan-metal
+    restart: unless-stopped
+
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: ["tools"]
+    user: "33:33"
+    depends_on: [db, wordpress]
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: arkan
+      WORDPRESS_DB_USER: arkan
+      WORDPRESS_DB_PASSWORD: arkan_dev_pw
+    volumes:
+      - wp:/var/www/html
+      - ./wp-content/plugins/arkan-core:/var/www/html/wp-content/plugins/arkan-core
+      - ./wp-content/themes/arkan-metal:/var/www/html/wp-content/themes/arkan-metal
+      - ./scripts:/scripts:ro
+
+volumes:
+  db:
+  wp:
