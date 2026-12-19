@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARKAN_THEME_VERSION', '1.0.0' );
+define( 'ARKAN_THEME_VERSION', '1.0.1' );
 
 require_once get_template_directory() . '/inc/template-tags.php';
 require_once get_template_directory() . '/inc/seo.php';
@@ -91,9 +91,34 @@ add_action( 'admin_notices', function () {
 	}
 } );
 
-/* Body class for the active language direction. */
+/*
+ * The public site is Arabic-only, so it is always right-to-left, whatever
+ * language WordPress itself is set to (e.g. the theme installed on an English
+ * site, or the Arabic language files missing on the host). Admin screens keep
+ * each user's own language and direction.
+ */
+function arkan_force_rtl() {
+	global $wp_locale;
+	if ( $wp_locale instanceof WP_Locale ) {
+		$wp_locale->text_direction = 'rtl';
+	}
+}
+add_action( 'template_redirect', 'arkan_force_rtl', 0 );
+add_action( 'change_locale', function () {
+	if ( ! is_admin() && did_action( 'template_redirect' ) ) {
+		arkan_force_rtl();
+	}
+} );
+add_filter( 'language_attributes', function ( $output ) {
+	if ( is_admin() || ! did_action( 'template_redirect' ) ) { // admin, login and other non-theme screens keep the user's language
+		return $output;
+	}
+	$lang = str_starts_with( strtolower( get_bloginfo( 'language' ) ), 'ar' ) ? get_bloginfo( 'language' ) : 'ar';
+	return 'dir="rtl" lang="' . esc_attr( $lang ) . '"';
+} );
+
 add_filter( 'body_class', function ( $classes ) {
-	$classes[] = is_rtl() ? 'am-rtl' : 'am-ltr';
+	$classes[] = 'am-rtl';
 	return $classes;
 } );
 
