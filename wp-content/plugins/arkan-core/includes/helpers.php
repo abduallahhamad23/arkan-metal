@@ -41,18 +41,22 @@ function arkan_governorates() {
 	);
 }
 
-/** Marketplace categories (slug => [name, parent slug]). */
+/** Marketplace categories (slug => [name, parent slug]). Aluminum products mirror the ARKAN mobile app. */
 function arkan_listing_categories() {
 	return array(
-		'aluminum-scrap'        => array( 'خردة الألومنيوم', '' ),
-		'iron-scrap'            => array( 'خردة الحديد', '' ),
+		'aluminum-billets'      => array( 'بيليت ألومنيوم', '' ),
+		'aluminum-profiles'     => array( 'قطاعات ألومنيوم', '' ),
+		'aluminum-scrap'        => array( 'إسكراب ألومنيوم', '' ),
+		'aluminum-ingots'       => array( 'قوالب ألومنيوم', '' ),
+		'aluminum-cables'       => array( 'كابلات ألومنيوم أرضي', '' ),
+		'aluminum-accessories'  => array( 'إكسسوارات ألومنيوم', '' ),
 		'raw-aluminum'          => array( 'ألومنيوم خام', '' ),
-		'aluminum-profiles'     => array( 'قطاعات الألومنيوم', '' ),
-		'aluminum-ingots'       => array( 'سبائك الألومنيوم', '' ),
-		'iron-steel'            => array( 'الحديد والصلب', '' ),
-		'copper'                => array( 'النحاس', '' ),
 		'other-metals'          => array( 'معادن أخرى', '' ),
-		// Specialised aluminum classifications.
+		// Ingot grades.
+		'aluminum-ingots-99'    => array( 'قوالب ألومنيوم 99', 'aluminum-ingots' ),
+		'aluminum-ingots-98'    => array( 'قوالب ألومنيوم 98', 'aluminum-ingots' ),
+		'aluminum-ingots-97'    => array( 'قوالب ألومنيوم 97', 'aluminum-ingots' ),
+		// Scrap classifications.
 		'aluminum-white-scrap'  => array( 'خردة ألومنيوم بيضاء', 'aluminum-scrap' ),
 		'aluminum-color-scrap'  => array( 'خردة ألومنيوم ملونة', 'aluminum-scrap' ),
 		'aluminum-section-scrap'=> array( 'خردة قطاعات', 'aluminum-scrap' ),
@@ -63,10 +67,19 @@ function arkan_listing_categories() {
 	);
 }
 
+/**
+ * Categories switched off for now (iron and copper). Their terms are removed when empty,
+ * or hidden everywhere when old listings still use them.
+ */
+function arkan_disabled_category_slugs() {
+	return array( 'iron-scrap', 'iron-steel', 'copper' );
+}
+
 /** Slugs that belong to the aluminum market section. */
 function arkan_aluminum_category_slugs() {
 	return array(
-		'aluminum-scrap', 'raw-aluminum', 'aluminum-profiles', 'aluminum-ingots',
+		'aluminum-billets', 'aluminum-profiles', 'aluminum-scrap', 'aluminum-ingots', 'aluminum-cables',
+		'aluminum-accessories', 'raw-aluminum', 'aluminum-ingots-99', 'aluminum-ingots-98', 'aluminum-ingots-97',
 		'aluminum-white-scrap', 'aluminum-color-scrap', 'aluminum-section-scrap',
 		'aluminum-window-scrap', 'aluminum-can-scrap', 'aluminum-industrial', 'aluminum-production-waste',
 	);
@@ -74,12 +87,13 @@ function arkan_aluminum_category_slugs() {
 
 function arkan_business_types() {
 	return array(
-		'scrap_trader'    => 'تاجر خردة',
-		'aluminum_trader' => 'تاجر ألومنيوم',
-		'factory'         => 'مصنع',
-		'metal_supplier'  => 'مورد معادن',
-		'buyer'           => 'مشتري',
-		'recycling'       => 'شركة إعادة تدوير',
+		'scrap_trader'                => 'تاجر خردة',
+		'aluminum_trader'             => 'تاجر ألومنيوم',
+		'aluminum_accessories_trader' => 'تاجر إكسسوارات ألومنيوم',
+		'factory'                     => 'مصنع',
+		'metal_supplier'              => 'مورد معادن',
+		'buyer'                       => 'مشتري',
+		'recycling'                   => 'شركة إعادة تدوير',
 	);
 }
 
@@ -111,22 +125,43 @@ function arkan_delivery_options() {
 	);
 }
 
-function arkan_metals() {
+/**
+ * Local aluminum products, in the same order as the ARKAN mobile app.
+ * Each one is a price instrument in the Egyptian market.
+ */
+function arkan_local_aluminum_products() {
 	return array(
-		'gold'           => 'الذهب',
-		'iron'           => 'الحديد',
-		'aluminum'       => 'الألومنيوم',
-		'copper'         => 'النحاس',
-		'iron_scrap'     => 'خردة الحديد',
-		'aluminum_scrap' => 'خردة الألومنيوم',
-		'fx_usd_egp'     => 'سعر الدولار (جنيه)',
+		'al_billet'       => 'بيليت ألومنيوم',
+		'al_profiles'     => 'قطاعات ألومنيوم',
+		'al_scrap'        => 'إسكراب ألومنيوم',
+		'al_ingot_99'     => 'قوالب ألومنيوم 99',
+		'al_ingot_98'     => 'قوالب ألومنيوم 98',
+		'al_ingot_97'     => 'قوالب ألومنيوم 97',
+		'al_cable_ground' => 'كابلات ألومنيوم أرضي',
+	);
+}
+
+/** Every metal key the price engine knows. Older keys stay so archived instruments keep their labels. */
+function arkan_metals() {
+	return array_merge(
+		array( 'aluminum' => 'الألومنيوم' ),
+		arkan_local_aluminum_products(),
+		array(
+			'fx_usd_egp'     => 'سعر الدولار (جنيه)',
+			// Switched off for now (kept for history).
+			'gold'           => 'الذهب',
+			'iron'           => 'الحديد',
+			'copper'         => 'النحاس',
+			'iron_scrap'     => 'خردة الحديد',
+			'aluminum_scrap' => 'خردة الألومنيوم',
+		)
 	);
 }
 
 function arkan_markets() {
 	return array(
-		'egypt'         => 'السوق المصري',
-		'international' => 'السوق العالمي',
+		'egypt'         => 'السوق المحلي',
+		'international' => 'البورصات العالمية',
 	);
 }
 

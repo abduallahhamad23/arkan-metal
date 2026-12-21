@@ -6,7 +6,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARKAN_THEME_VERSION', '1.0.1' );
+define( 'ARKAN_THEME_VERSION', '1.1.0' );
+if ( ! defined( 'ARKAN_SLOGAN' ) ) {
+	define( 'ARKAN_SLOGAN', 'نحول المعدن إلى قيمة' );
+}
 
 require_once get_template_directory() . '/inc/template-tags.php';
 require_once get_template_directory() . '/inc/seo.php';

@@ -496,3 +496,10 @@ input[type=file] { font: 15px var(--am-font); }
 .alignwide { max-width: var(--am-container); margin-inline: auto; }
 .alignfull { width: 100%; }
 .wp-block-button__link { background: var(--am-copper); border-radius: var(--am-radius); }
+
+/* About page: slogan and products (1.1). */
+.am-slogan { font-size: clamp(28px, 4vw, 42px); font-weight: 700; color: var(--am-gold); margin: 0 0 28px; line-height: 1.3; }
+.am-product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding: 0; list-style: none; }
+.am-product-list li { background: var(--am-bg-2); border: 1px solid var(--am-line); border-radius: var(--am-radius); padding: 12px 14px; font-weight: 600; }
+.am-product-list a { color: inherit; text-decoration: none; }
+.am-ticker .am-live { margin-inline-start: 4px; }

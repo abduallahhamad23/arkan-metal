@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Arkan Core – أركان ميتال
  * Description:       منطق الأعمال لمنصة أركان ميتال: سوق المعادن والخردة، دليل التجار، محرك الأسعار، التسجيل ولوحات التحكم والإشراف.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            ARKAN METAL
@@ -13,7 +13,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARKAN_VERSION', '1.0.0' );
+define( 'ARKAN_VERSION', '1.1.0' );
+define( 'ARKAN_CONTENT_VERSION', '1.1.0' );
+define( 'ARKAN_SLOGAN', 'نحول المعدن إلى قيمة' );
 define( 'ARKAN_DB_VERSION', '1.0.0' );
 define( 'ARKAN_FILE', __FILE__ );
 define( 'ARKAN_DIR', plugin_dir_path( __FILE__ ) );
@@ -30,6 +32,7 @@ $arkan_modules = array(
 	'interactions',
 	'shortcodes',
 	'rest',
+	'app-api',
 );
 foreach ( $arkan_modules as $arkan_module ) {
 	require_once ARKAN_DIR . 'includes/' . $arkan_module . '.php';
@@ -48,6 +51,13 @@ add_action( 'plugins_loaded', function () {
 		arkan_install_tables();
 	}
 } );
+
+// One-time content updates for sites installed with an older version (after post types exist).
+add_action( 'init', function () {
+	if ( get_option( 'arkan_instruments_seeded' ) && version_compare( get_option( 'arkan_content_version', '1.0.0' ), ARKAN_CONTENT_VERSION, '<' ) ) {
+		arkan_upgrade_content();
+	}
+}, 99 );
 
 add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_script( 'arkan-core', ARKAN_URL . 'assets/arkan.js', array(), ARKAN_VERSION, true );

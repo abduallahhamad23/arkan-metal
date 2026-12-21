@@ -38,7 +38,7 @@ add_action( 'wp_install', function () {
 	update_option( 'date_format', 'j F Y' );
 	update_option( 'time_format', 'g:i a' );
 	update_option( 'start_of_week', 6 ); // Saturday.
-	update_option( 'blogdescription', 'سوق المعادن في مكان واحد' );
+	update_option( 'blogdescription', 'نحول المعدن إلى قيمة' );
 	global $wp_rewrite;
 	$wp_rewrite->set_permalink_structure( '/%postname%/' );
 	update_option( 'default_comment_status', 'closed' );

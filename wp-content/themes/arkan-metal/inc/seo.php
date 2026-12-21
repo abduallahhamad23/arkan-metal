@@ -33,15 +33,15 @@ add_filter( 'document_title_separator', function () {
 add_filter( 'document_title_parts', function ( $parts ) {
 	if ( is_front_page() ) {
 		$parts['title']   = 'أركان ميتال – سوق المعادن والخردة في مصر';
-		$parts['tagline'] = 'أسعار الحديد والألومنيوم والنحاس اليوم';
+		$parts['tagline'] = 'سعر الألومنيوم اليوم – البورصة والسوق المحلي';
 	} elseif ( is_post_type_archive( 'marketplace_listing' ) ) {
 		$parts['title'] = 'سوق بيع وشراء الخردة والمعادن في مصر';
 	} elseif ( is_post_type_archive( 'trader_profile' ) ) {
 		$parts['title'] = 'دليل تجار المعادن والخردة في مصر';
 	} elseif ( is_post_type_archive( 'market_news' ) ) {
-		$parts['title'] = 'أخبار سوق المعادن والحديد والألومنيوم';
+		$parts['title'] = 'أخبار سوق الألومنيوم والمعادن';
 	} elseif ( is_page_template( 'page-templates/prices.php' ) ) {
-		$parts['title'] = 'أسعار الحديد والألومنيوم والنحاس والذهب اليوم في مصر';
+		$parts['title'] = 'سعر الألومنيوم اليوم في مصر وبورصة لندن';
 	} elseif ( is_page_template( 'page-templates/aluminum.php' ) ) {
 		$parts['title'] = 'سوق الألومنيوم في مصر – خردة وقطاعات وسبائك';
 	} elseif ( is_tax( 'listing_category' ) ) {
@@ -54,7 +54,7 @@ add_filter( 'document_title_parts', function ( $parts ) {
 
 function arkan_meta_description() {
 	if ( is_front_page() ) {
-		return 'أركان ميتال منصة رقمية لتجارة المعادن والخردة في مصر: تابع أسعار الحديد والألومنيوم والنحاس والذهب اليوم، واعرض منتجاتك للبيع وتواصل مباشرة مع التجار والمصانع.';
+		return 'أركان ميتال – نحول المعدن إلى قيمة. منصة تجارة الألومنيوم في مصر: سعر الألومنيوم في بورصة لندن وأسعار البيليت والقطاعات والإسكراب والقوالب في السوق المحلي، وعروض بيع وطلبات شراء من تجار ومصانع.';
 	}
 	if ( is_singular( 'marketplace_listing' ) ) {
 		$d = arkan_listing_data();
@@ -75,13 +75,13 @@ function arkan_meta_description() {
 		return has_excerpt() ? wp_strip_all_tags( get_the_excerpt() ) : wp_trim_words( wp_strip_all_tags( get_post_field( 'post_content', get_queried_object_id() ) ), 30, '…' );
 	}
 	if ( is_post_type_archive( 'marketplace_listing' ) ) {
-		return 'بيع وشراء خردة الألومنيوم وخردة الحديد والنحاس والحديد والصلب في جميع محافظات مصر. عروض بيع وطلبات شراء من تجار ومصانع موثقين.';
+		return 'بيع وشراء بيليت وقطاعات وإسكراب وقوالب وكابلات وإكسسوارات الألومنيوم في جميع محافظات مصر. عروض بيع وطلبات شراء من تجار ومصانع موثقين.';
 	}
 	if ( is_post_type_archive( 'trader_profile' ) ) {
 		return 'دليل تجار الخردة وتجار الألومنيوم والمصانع وشركات إعادة التدوير وموردي المعادن في مصر مع بيانات التواصل المباشر.';
 	}
 	if ( is_post_type_archive( 'market_news' ) ) {
-		return 'آخر أخبار أسواق المعادن العالمية والمصرية: الذهب والحديد والصلب والألومنيوم والخردة والاستيراد والتصدير.';
+		return 'آخر أخبار سوق الألومنيوم والمعادن في مصر والعالم: البورصات، الخردة، والاستيراد والتصدير.';
 	}
 	if ( is_tax() ) {
 		$t = get_queried_object();

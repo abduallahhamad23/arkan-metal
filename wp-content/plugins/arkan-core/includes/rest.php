@@ -28,10 +28,10 @@ function arkan_rest_snapshot( $snap ) {
 		'change_week'  => $snap['change_week'],
 		'change_month' => $snap['change_month'],
 		'status'       => $snap['status'],
-		'status_label' => arkan_price_status_label( $snap['status'] ),
+		'status_label' => arkan_price_status_label( $snap['status'], $snap['market'] ),
 		'data_type'    => $snap['data_type'],
 		'verification' => $snap['verification'],
-		'verification_label' => $snap['verification'] ? arkan_verification_label( $snap['verification'] ) : '',
+		'verification_label' => $snap['verification'] ? arkan_verification_label( $snap['verification'], $snap['market'] ) : '',
 		'updated_at'   => $snap['updated_at'],
 		'source'       => $snap['source_name'],
 		'source_url'   => $snap['source_url'],
@@ -45,19 +45,25 @@ add_action( 'rest_api_init', function () {
 		'args'                => array(
 			'metal'  => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_key' ),
 			'market' => array( 'type' => 'string', 'enum' => array( '', 'egypt', 'international' ) ),
+			'group'  => array( 'type' => 'string', 'enum' => array( '', 'global', 'local' ) ),
 		),
 		'callback'            => function ( WP_REST_Request $r ) {
 			$insts = arkan_get_instruments( array(
 				'metal'  => $r['metal'] ? array( $r['metal'] ) : array(),
-				'market' => $r['market'],
+				'market' => 'global' === $r['group'] ? 'international' : ( 'local' === $r['group'] ? 'egypt' : $r['market'] ),
 			) );
+			if ( 'local' === $r['group'] ) {
+				$insts = array_values( array_filter( $insts, function ( $i ) {
+					return 'fx_usd_egp' !== $i['metal'];
+				} ) );
+			}
 			$fx = arkan_fx_rate();
 			return rest_ensure_response( array(
 				'items'      => array_map( function ( $i ) {
 					return arkan_rest_snapshot( arkan_price_snapshot( $i ) );
 				}, $insts ),
 				'fx'         => $fx,
-				'disclaimer' => 'الأسعار المعروضة استرشادية ولا تمثل سعر تعاقد ملزم. راجع المصدر ووقت التحديث لكل سعر.',
+				'disclaimer' => 'الأسعار العالمية أسعار بورصة رسمية من مصدرها. أسعار السوق المحلي ينشرها فريق أركان ميتال ولا تمثل سعر تعاقد ملزم.',
 			) );
 		},
 	) );

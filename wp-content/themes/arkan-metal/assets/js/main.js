@@ -54,4 +54,40 @@
 		var sync = function () { if (!price.value) { neg.checked = true; } };
 		price.addEventListener('change', sync);
 	}
+
+	// Live global prices in the top bar: refresh every 60 s from REST /ticker
+	// (which also pulls a fresh quote from the provider when one is due).
+	var track = document.querySelector('[data-am-ticker-track]');
+	var core = window.ArkanCore;
+	if (track && core && core.rest && window.fetch) {
+		var esc = function (s) {
+			return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+				return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+			});
+		};
+		var fmt = function (v) {
+			return Number(v).toLocaleString('en-US', { maximumFractionDigits: v < 1000 ? 2 : 0, minimumFractionDigits: v < 1000 ? 2 : 0 });
+		};
+		var change = function (pct) {
+			if (pct === null || pct === undefined) { return ''; }
+			if (Number(pct) === 0) { return '<span class="am-change am-change--flat">0.00%</span>'; }
+			var up = pct > 0;
+			return '<span class="am-change am-change--' + (up ? 'up' : 'down') + '">' + (up ? '▲' : '▼') + ' ' + Math.abs(pct).toFixed(2) + '%</span>';
+		};
+		var refresh = function () {
+			if (document.hidden) { return; }
+			fetch(core.rest + 'ticker', { credentials: 'same-origin', cache: 'no-store' })
+				.then(function (r) { return r.ok ? r.json() : null; })
+				.then(function (data) {
+					if (!data || !data.items) { return; }
+					var html = data.items.filter(function (s) { return s.price !== null; }).map(function (s) {
+						return '<span class="am-ticker__item">' + esc(s.title) + ' <b class="num">' + esc(fmt(s.price)) + '</b> <small>' + esc(s.unit_label) + '</small> ' + change(s.change) +
+							' <span class="am-live am-live--' + esc(s.status) + '">' + esc(s.status_label) + '</span></span>';
+					}).join('');
+					if (html) { track.innerHTML = html; }
+				})
+				.catch(function () { /* keep the last prices shown */ });
+		};
+		setInterval(refresh, 60000);
+	}
 })();

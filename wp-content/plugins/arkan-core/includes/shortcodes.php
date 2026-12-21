@@ -28,6 +28,18 @@ function arkan_term_options( $taxonomy, $with_children = true ) {
 	if ( is_wp_error( $terms ) ) {
 		return $out;
 	}
+	if ( 'listing_category' === $taxonomy ) {
+		// Iron and copper are switched off for now: never offer them in forms or filters.
+		$off   = arkan_disabled_category_slugs();
+		$terms = array_filter( $terms, function ( $t ) use ( $off ) {
+			return ! in_array( $t->slug, $off, true );
+		} );
+		// Keep the app's product order rather than creation order.
+		$order = array_flip( array_keys( arkan_listing_categories() ) );
+		usort( $terms, function ( $a, $b ) use ( $order ) {
+			return ( $order[ $a->slug ] ?? 999 ) <=> ( $order[ $b->slug ] ?? 999 ) ?: $a->term_id <=> $b->term_id;
+		} );
+	}
 	$parents = array();
 	foreach ( $terms as $t ) {
 		if ( ! $t->parent ) {

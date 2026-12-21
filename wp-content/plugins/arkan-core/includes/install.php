@@ -136,36 +136,130 @@ function arkan_install_instruments() {
 	if ( get_option( 'arkan_instruments_seeded' ) ) {
 		return;
 	}
-	$defs = array(
-		array( 'ذهب عيار 21 – السوق المصري', 'gold', 'egypt', 'EGP', 'gram' ),
-		array( 'الذهب – السعر العالمي', 'gold', 'international', 'USD', 'ounce' ),
-		array( 'حديد التسليح – السوق المصري', 'iron', 'egypt', 'EGP', 'ton' ),
-		array( 'الحديد – السعر العالمي', 'iron', 'international', 'USD', 'ton' ),
-		array( 'الألومنيوم – السوق المصري', 'aluminum', 'egypt', 'EGP', 'ton' ),
-		array( 'الألومنيوم – بورصة لندن', 'aluminum', 'international', 'USD', 'ton' ),
-		array( 'النحاس – السوق المصري', 'copper', 'egypt', 'EGP', 'ton' ),
-		array( 'النحاس – بورصة لندن', 'copper', 'international', 'USD', 'ton' ),
-		array( 'خردة الحديد – السوق المصري', 'iron_scrap', 'egypt', 'EGP', 'ton' ),
-		array( 'خردة الألومنيوم – السوق المصري', 'aluminum_scrap', 'egypt', 'EGP', 'kg' ),
-		array( 'الدولار الأمريكي مقابل الجنيه', 'fx_usd_egp', 'egypt', 'EGP', 'unit' ),
-	);
-	foreach ( $defs as $i => $d ) {
-		$id = wp_insert_post( array(
-			'post_type'   => 'metal_price',
-			'post_status' => 'publish',
-			'post_title'  => $d[0],
-			'menu_order'  => $i,
-		) );
-		if ( $id && ! is_wp_error( $id ) ) {
-			update_post_meta( $id, '_am_metal', $d[1] );
-			update_post_meta( $id, '_am_market', $d[2] );
-			update_post_meta( $id, '_am_currency', $d[3] );
-			update_post_meta( $id, '_am_unit', $d[4] );
-			update_post_meta( $id, '_am_source_id', 'manual' );
-			update_post_meta( $id, '_am_multiplier', 1 );
+	arkan_insert_instrument( 'الألومنيوم – بورصة لندن (LME)', 'aluminum', 'international', 'USD', 'ton', 0, 'metals_dev', 'metals.lme_aluminum' );
+	arkan_install_local_aluminum_instruments();
+	arkan_insert_instrument( 'الدولار الأمريكي مقابل الجنيه', 'fx_usd_egp', 'egypt', 'EGP', 'unit', 50 );
+	update_option( 'arkan_instruments_seeded', 1 );
+	update_option( 'arkan_content_version', ARKAN_CONTENT_VERSION );
+}
+
+/**
+ * @return int Instrument ID (0 on failure). No price is created.
+ */
+function arkan_insert_instrument( $title, $metal, $market, $currency, $unit, $order, $source_id = 'manual', $path = '' ) {
+	$id = wp_insert_post( array(
+		'post_type'   => 'metal_price',
+		'post_status' => 'publish',
+		'post_title'  => $title,
+		'menu_order'  => $order,
+	) );
+	if ( ! $id || is_wp_error( $id ) ) {
+		return 0;
+	}
+	update_post_meta( $id, '_am_metal', $metal );
+	update_post_meta( $id, '_am_market', $market );
+	update_post_meta( $id, '_am_currency', $currency );
+	update_post_meta( $id, '_am_unit', $unit );
+	update_post_meta( $id, '_am_source_id', $source_id );
+	update_post_meta( $id, '_am_source_path', $path );
+	update_post_meta( $id, '_am_multiplier', 1 );
+	return (int) $id;
+}
+
+/** One local-market instrument per aluminum product (EGP; scrap per kg, the rest per ton). Skips ones that exist. */
+function arkan_install_local_aluminum_instruments() {
+	$i = 10;
+	foreach ( arkan_local_aluminum_products() as $metal => $label ) {
+		++$i;
+		if ( arkan_get_instruments( array( 'metal' => $metal, 'market' => 'egypt' ) ) ) {
+			continue;
+		}
+		arkan_insert_instrument( $label, $metal, 'egypt', 'EGP', 'al_scrap' === $metal ? 'kg' : 'ton', $i );
+	}
+}
+
+/**
+ * Content update 1.1.0 for sites installed with 1.0.x (runs once, keeps all data):
+ * - local prices become the 7 aluminum products; iron, copper and gold instruments are
+ *   moved to drafts (their price history is kept);
+ * - global prices = LME aluminum via the metals.dev source (waiting for an API key);
+ * - iron and copper categories are removed when empty, otherwise hidden;
+ * - aluminum categories renamed/added to match the app;
+ * - slogan and About page text updated when they still hold the old default text.
+ */
+function arkan_upgrade_content() {
+	$from = get_option( 'arkan_content_version', '1.0.0' );
+	if ( version_compare( $from, ARKAN_CONTENT_VERSION, '>=' ) ) {
+		return;
+	}
+
+	// Price sources: add the metals.dev preset.
+	$sources = (array) get_option( 'arkan_price_sources', array() );
+	if ( $sources && ! isset( $sources['metals_dev'] ) ) {
+		$sources['metals_dev'] = arkan_metals_dev_source();
+		update_option( 'arkan_price_sources', $sources, false );
+	}
+
+	// Instruments.
+	$all = get_posts( array( 'post_type' => 'metal_price', 'post_status' => 'any', 'posts_per_page' => 200 ) );
+	foreach ( $all as $p ) {
+		$metal  = get_post_meta( $p->ID, '_am_metal', true );
+		$market = get_post_meta( $p->ID, '_am_market', true );
+		if ( 'aluminum_scrap' === $metal && 'egypt' === $market ) {
+			// Same product as the app's "aluminum scrap": keep it and its history.
+			update_post_meta( $p->ID, '_am_metal', 'al_scrap' );
+			wp_update_post( array( 'ID' => $p->ID, 'post_title' => 'إسكراب ألومنيوم', 'menu_order' => 13 ) );
+		} elseif ( 'aluminum' === $metal && 'international' === $market ) {
+			wp_update_post( array( 'ID' => $p->ID, 'post_title' => 'الألومنيوم – بورصة لندن (LME)', 'menu_order' => 0 ) );
+			if ( 'manual' === get_post_meta( $p->ID, '_am_source_id', true ) && ! get_post_meta( $p->ID, '_am_source_path', true ) ) {
+				update_post_meta( $p->ID, '_am_source_id', 'metals_dev' );
+				update_post_meta( $p->ID, '_am_source_path', 'metals.lme_aluminum' );
+			}
+		} elseif ( in_array( $metal, array( 'gold', 'iron', 'copper', 'iron_scrap', 'aluminum' ), true ) && 'publish' === $p->post_status ) {
+			wp_update_post( array( 'ID' => $p->ID, 'post_status' => 'draft' ) );
 		}
 	}
-	update_option( 'arkan_instruments_seeded', 1 );
+	arkan_install_local_aluminum_instruments();
+
+	// Categories.
+	$renames = array(
+		'aluminum-scrap'    => array( 'خردة الألومنيوم', 'إسكراب ألومنيوم' ),
+		'aluminum-profiles' => array( 'قطاعات الألومنيوم', 'قطاعات ألومنيوم' ),
+		'aluminum-ingots'   => array( 'سبائك الألومنيوم', 'قوالب ألومنيوم' ),
+	);
+	foreach ( $renames as $slug => $names ) {
+		$t = get_term_by( 'slug', $slug, 'listing_category' );
+		if ( $t && $t->name === $names[0] ) {
+			wp_update_term( $t->term_id, 'listing_category', array( 'name' => $names[1] ) );
+		}
+	}
+	arkan_install_terms();
+	foreach ( arkan_disabled_category_slugs() as $slug ) {
+		$t = get_term_by( 'slug', $slug, 'listing_category' );
+		if ( $t ) {
+			$used = get_posts( array( 'post_type' => array( 'marketplace_listing', 'trader_profile' ), 'post_status' => 'any', 'posts_per_page' => 1, 'fields' => 'ids', 'tax_query' => array( array( 'taxonomy' => 'listing_category', 'terms' => $t->term_id ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+			if ( ! $used ) {
+				wp_delete_term( $t->term_id, 'listing_category' );
+			}
+		}
+	}
+
+	// Slogan and About page.
+	if ( in_array( get_option( 'blogdescription' ), array( 'سوق المعادن في مكان واحد', '' ), true ) ) {
+		update_option( 'blogdescription', ARKAN_SLOGAN );
+	}
+	$about = arkan_page_id( 'about' );
+	if ( $about && false !== strpos( (string) get_post_field( 'post_content', $about ), 'أركان ميتال منصة رقمية تهدف إلى تطوير تجارة المعادن والخردة' ) ) {
+		wp_update_post( array( 'ID' => $about, 'post_content' => arkan_about_intro_content() ) );
+	}
+
+	update_option( 'arkan_content_version', ARKAN_CONTENT_VERSION );
+	arkan_audit( 'content_upgrade', 'system', 0, $from . ' → ' . ARKAN_CONTENT_VERSION );
+}
+
+/** Intro paragraph of the About page (the theme adds vision, mission, values and products). */
+function arkan_about_intro_content() {
+	return '<!-- wp:paragraph --><p>أركان ميتال منصة متخصصة في تجارة الألومنيوم في مصر، تجمع التجار والموردين والمصانع والمشترين في مكان واحد، مع أسعار البورصة العالمية وأسعار السوق المحلي، وسوق لعروض البيع وطلبات الشراء.</p><!-- /wp:paragraph -->';
 }
 
 function arkan_install_pages() {
@@ -181,7 +275,7 @@ function arkan_install_pages() {
 		}
 		$content = $def[2];
 		if ( 'about' === $key ) {
-			$content = '<!-- wp:paragraph --><p>أركان ميتال منصة رقمية تهدف إلى تطوير تجارة المعادن والخردة في السوق المصري من خلال توفير بيئة رقمية تجمع التجار والموردين والمصانع والمشترين، وتساعدهم على الوصول إلى فرص البيع والشراء ومتابعة أسعار المعادن والتواصل بصورة أكثر سهولة وشفافية.</p><!-- /wp:paragraph -->';
+			$content = arkan_about_intro_content();
 		}
 		$id = wp_insert_post( array(
 			'post_type'    => 'page',

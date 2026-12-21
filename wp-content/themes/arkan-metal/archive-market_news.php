@@ -4,7 +4,7 @@ get_header();
 $term = is_tax( 'news_topic' ) ? get_queried_object() : null;
 arkan_page_hero(
 	$term ? $term->name : 'أخبار السوق',
-	'أخبار وتحليلات أسواق المعادن العالمية والمصرية: الذهب، الحديد والصلب، الألومنيوم، الخردة، والاستيراد والتصدير.',
+	'أخبار وتحليلات سوق الألومنيوم والمعادن في مصر والعالم: البورصات، الخردة، والاستيراد والتصدير.',
 	$term ? array( 'أخبار السوق' => get_post_type_archive_link( 'market_news' ), $term->name => '' ) : array( 'أخبار السوق' => '' )
 );
 $topics = get_terms( array( 'taxonomy' => 'news_topic', 'hide_empty' => false ) );

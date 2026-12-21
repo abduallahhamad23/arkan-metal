@@ -22,10 +22,10 @@ $args  = array(
 arkan_apply_market_filters( $args, arkan_market_filters(), $slugs );
 $q = new WP_Query( $args );
 
-$snaps = array_values( array_filter( array_map( 'arkan_price_snapshot', arkan_get_instruments( array( 'metal' => array( 'aluminum', 'aluminum_scrap' ) ) ) ) ) );
-$subs  = array( 'aluminum-white-scrap', 'aluminum-color-scrap', 'aluminum-section-scrap', 'aluminum-window-scrap', 'aluminum-can-scrap', 'aluminum-industrial', 'aluminum-production-waste', 'raw-aluminum', 'aluminum-profiles', 'aluminum-ingots' );
+$snaps = array_values( array_filter( array_map( 'arkan_price_snapshot', arkan_get_instruments( array( 'metal' => array_merge( array( 'aluminum' ), array_keys( arkan_local_aluminum_products() ) ) ) ) ) ) );
+$subs  = array( 'aluminum-billets', 'aluminum-profiles', 'aluminum-scrap', 'aluminum-ingots-99', 'aluminum-ingots-98', 'aluminum-ingots-97', 'aluminum-cables', 'aluminum-accessories', 'aluminum-white-scrap', 'aluminum-color-scrap', 'aluminum-section-scrap', 'aluminum-window-scrap', 'aluminum-can-scrap', 'aluminum-industrial', 'aluminum-production-waste' );
 
-arkan_page_hero( 'سوق الألومنيوم في مصر', 'نقطة التقاء تجار خردة الألومنيوم ومصانع الألومنيوم وشركات التدوير والموردين وتجار الجملة: خردة، خام، قطاعات، سبائك وهالك إنتاج.', array( 'سوق الألومنيوم' => '' ) );
+arkan_page_hero( 'سوق الألومنيوم في مصر', 'نقطة التقاء تجار ومصانع وموردي الألومنيوم: بيليت، قطاعات، إسكراب، قوالب 99 و98 و97، كابلات أرضي وإكسسوارات.', array( 'سوق الألومنيوم' => '' ) );
 ?>
 <section class="am-section" style="padding-block:28px 8px">
 	<div class="am-container">

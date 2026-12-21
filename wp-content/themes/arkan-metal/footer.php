@@ -9,7 +9,7 @@
 					<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/images/logo-mark.png' ); ?>" alt="" width="52" height="40" loading="lazy">
 					<span class="am-brand__text"><span class="am-brand__ar">أركان ميتال</span><span class="am-brand__en">ARKAN METAL</span></span>
 				</a>
-				<p style="margin-top:14px">سوق المعادن في مكان واحد. منصة رقمية تجمع تجار الخردة والألومنيوم والمصانع والموردين والمشترين في السوق المصري.</p>
+				<p style="margin-top:14px"><strong style="color:var(--am-gold)"><?php echo esc_html( ARKAN_SLOGAN ); ?></strong><br>منصة متخصصة في تجارة الألومنيوم تجمع التجار والمصانع والموردين والمشترين في السوق المصري.</p>
 				<?php echo arkan_social_links(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			</div>
 			<div>
@@ -25,9 +25,8 @@
 			<div>
 				<h3>الأسعار والأخبار</h3>
 				<ul>
-					<li><a href="<?php echo esc_url( arkan_page_url( 'prices' ) ); ?>">أسعار المعادن اليوم</a></li>
-					<li><a href="<?php echo esc_url( add_query_arg( 'metal', 'iron', arkan_page_url( 'prices' ) ) ); ?>">أسعار الحديد</a></li>
-					<li><a href="<?php echo esc_url( add_query_arg( 'metal', 'aluminum_scrap', arkan_page_url( 'prices' ) ) ); ?>">أسعار خردة الألومنيوم</a></li>
+					<li><a href="<?php echo esc_url( arkan_page_url( 'prices' ) . '#global' ); ?>">سعر الألومنيوم في البورصة</a></li>
+					<li><a href="<?php echo esc_url( arkan_page_url( 'prices' ) . '#local' ); ?>">أسعار السوق المحلي</a></li>
 					<li><a href="<?php echo esc_url( get_post_type_archive_link( 'market_news' ) ); ?>">أخبار السوق</a></li>
 				</ul>
 			</div>
@@ -49,7 +48,7 @@
 				<a href="<?php echo esc_url( arkan_page_url( 'privacy' ) ); ?>">سياسة الخصوصية</a>
 			</span>
 		</div>
-		<p class="am-muted" style="font-size:13px;color:#8D97A1;padding-bottom:18px;margin:0">أركان ميتال منصة وسيطة للتواصل بين التجار ولا تمتلك البضائع المعروضة ولا تتدخل في عمليات الدفع. الأسعار المعروضة استرشادية ولا تمثل أسعار تعاقد ملزمة.</p>
+		<p class="am-muted" style="font-size:13px;color:#8D97A1;padding-bottom:18px;margin:0">أركان ميتال منصة وسيطة للتواصل بين التجار ولا تمتلك البضائع المعروضة ولا تتدخل في عمليات الدفع. الأسعار العالمية أسعار بورصة رسمية من مصدرها، وأسعار السوق المحلي لا تمثل أسعار تعاقد ملزمة.</p>
 	</div>
 </footer>
 <?php if ( arkan_setting( 'whatsapp' ) ) : ?>

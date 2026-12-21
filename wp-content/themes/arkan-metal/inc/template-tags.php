@@ -58,8 +58,8 @@ function arkan_change_html( $pct ) {
 	return '<span class="am-change am-change--' . ( $up ? 'up' : 'down' ) . '" aria-label="' . esc_attr( ( $up ? 'ارتفاع ' : 'انخفاض ' ) . abs( $pct ) . '%' ) . '">' . ( $up ? '▲' : '▼' ) . ' ' . esc_html( number_format( abs( $pct ), 2 ) ) . '%</span>';
 }
 
-function arkan_live_badge( $status ) {
-	return '<span class="am-live am-live--' . esc_attr( $status ) . '">' . esc_html( arkan_price_status_label( $status ) ) . '</span>';
+function arkan_live_badge( $status, $market = '' ) {
+	return '<span class="am-live am-live--' . esc_attr( $status ) . '">' . esc_html( arkan_price_status_label( $status, $market ) ) . '</span>';
 }
 
 function arkan_format_price( $value ) {
@@ -78,7 +78,7 @@ function arkan_price_card( $s ) {
 				<h3 class="am-price-card__name"><?php echo esc_html( $name ); ?></h3>
 				<span class="am-price-card__market"><?php echo esc_html( arkan_label( 'markets', $s['market'] ) ); ?></span>
 			</div>
-			<?php echo arkan_live_badge( $s['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php echo arkan_live_badge( $s['status'], $s['market'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		</div>
 		<?php if ( null !== $s['price'] ) : ?>
 			<div>
@@ -94,7 +94,7 @@ function arkan_price_card( $s ) {
 					<?php else : ?>
 						<?php echo esc_html( $s['source_name'] ); ?>
 					<?php endif; ?>
-					· <?php echo esc_html( arkan_verification_label( $s['verification'] ) ); ?>
+					· <?php echo esc_html( arkan_verification_label( $s['verification'], $s['market'] ) ); ?>
 				</span>
 			</div>
 		<?php else : ?>
@@ -139,7 +139,10 @@ function arkan_pagination( $query = null ) {
 /** Category presentation (icon + background gradient). */
 function arkan_category_style( $slug ) {
 	$map = array(
+		'aluminum-billets'  => array( 'ingot', 'linear-gradient(135deg,#9AA4AE,#47505A)' ),
 		'aluminum-scrap'    => array( 'scrap', 'linear-gradient(135deg,#59636E,#2A3038)' ),
+		'aluminum-cables'   => array( 'gear', 'linear-gradient(135deg,#4F5A66,#1E2329)' ),
+		'aluminum-accessories' => array( 'box', 'linear-gradient(135deg,#A68A55,#4A3B22)' ),
 		'iron-scrap'        => array( 'scrap', 'linear-gradient(135deg,#5A4636,#26201B)' ),
 		'raw-aluminum'      => array( 'ingot', 'linear-gradient(135deg,#7D8792,#3A424C)' ),
 		'aluminum-profiles' => array( 'box', 'linear-gradient(135deg,#6B7682,#2E353D)' ),

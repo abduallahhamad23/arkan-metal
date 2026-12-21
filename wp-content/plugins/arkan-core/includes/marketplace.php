@@ -167,6 +167,29 @@ function arkan_apply_market_filters( &$args, $f, $restrict_slugs = array() ) {
 	}
 }
 
+/*
+ * Iron and copper are switched off for now: listings still filed under those categories
+ * are left out of every public list (market, homepage, related, REST). Their owners still
+ * see them in their dashboard (queries filtered by author), and admins see everything.
+ */
+add_action( 'pre_get_posts', function ( $q ) {
+	if ( is_admin() || $q->get( 'author' ) || 'marketplace_listing' !== $q->get( 'post_type' ) && ! $q->is_tax( 'listing_category' ) && ! $q->is_post_type_archive( 'marketplace_listing' ) ) {
+		return;
+	}
+	if ( $q->is_singular() ) {
+		return;
+	}
+	$off = array_filter( array_map( function ( $slug ) {
+		$t = get_term_by( 'slug', $slug, 'listing_category' );
+		return $t ? $t->term_id : 0;
+	}, arkan_disabled_category_slugs() ) );
+	if ( $off ) {
+		$tax   = (array) $q->get( 'tax_query' );
+		$tax[] = array( 'taxonomy' => 'listing_category', 'terms' => array_values( $off ), 'operator' => 'NOT IN' );
+		$q->set( 'tax_query', $tax );
+	}
+}, 20 );
+
 add_action( 'pre_get_posts', function ( $q ) {
 	if ( is_admin() || ! $q->is_main_query() ) {
 		return;
@@ -317,26 +340,27 @@ add_action( 'admin_post_nopriv_arkan_save_listing', function () {
 	arkan_redirect( arkan_page_url( 'login' ), 'login_required', 'error' );
 } );
 
-function arkan_handle_save_listing() {
-	$back = arkan_back_url( arkan_page_url( 'add' ) );
-	if ( ! isset( $_POST['_am_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['_am_nonce'] ), 'arkan_save_listing' ) ) {
-		arkan_redirect( $back, 'forbidden', 'error' );
+/**
+ * Validate and save a listing's fields for a user (no images). Shared by the web form
+ * and the mobile app API so both apply exactly the same rules and moderation.
+ *
+ * @param array $p       Unslashed input (title, description, listing_type, category, governorate,
+ *                       quantity, unit, price, currency, negotiable, min_order, condition, delivery[],
+ *                       phone, whatsapp, duration).
+ * @param int   $user_id Acting user.
+ * @param int   $id      Listing ID to update, or 0 to create.
+ * @return int|WP_Error  Listing ID, or an error whose code is a flash-message key.
+ */
+function arkan_save_listing_fields( $p, $user_id, $id = 0 ) {
+	if ( ! user_can( $user_id, 'arkan_trade' ) ) {
+		return new WP_Error( 'forbidden' );
 	}
-	if ( ! current_user_can( 'arkan_trade' ) ) {
-		arkan_redirect( $back, 'forbidden', 'error' );
+	if ( 'approved' !== arkan_account_status( $user_id ) ) {
+		return new WP_Error( 'not_approved' );
 	}
-	if ( 'approved' !== arkan_account_status() ) {
-		arkan_redirect( $back, 'not_approved', 'error' );
-	}
-	if ( ! arkan_rate_limit( 'save_listing', 20, HOUR_IN_SECONDS ) ) {
-		arkan_redirect( $back, 'rate_limited', 'error' );
-	}
-
-	$p         = wp_unslash( $_POST );
-	$id        = isset( $p['listing_id'] ) ? absint( $p['listing_id'] ) : 0;
-	$is_edit   = $id > 0;
-	if ( $is_edit && ! arkan_user_can_manage_listing( $id ) ) {
-		arkan_redirect( $back, 'forbidden', 'error' );
+	$is_edit = $id > 0;
+	if ( $is_edit && ! arkan_user_can_manage_listing( $id, $user_id ) ) {
+		return new WP_Error( 'forbidden' );
 	}
 
 	$title     = sanitize_text_field( $p['title'] ?? '' );
@@ -356,16 +380,16 @@ function arkan_handle_save_listing() {
 	$whatsapp  = sanitize_text_field( $p['whatsapp'] ?? '' );
 	$days      = min( 90, max( 7, absint( ! empty( $p['duration'] ) ? $p['duration'] : arkan_setting( 'listing_days' ) ) ) );
 
-	$cat_term = $cat ? get_term_by( 'slug', $cat, 'listing_category' ) : false;
+	$cat_term = $cat && ! in_array( $cat, arkan_disabled_category_slugs(), true ) ? get_term_by( 'slug', $cat, 'listing_category' ) : false;
 	$gov_term = $gov ? get_term_by( 'slug', $gov, 'governorate' ) : false;
 	if ( mb_strlen( $title ) < 5 || ! $type || ! $cat_term || ! $gov_term || $qty <= 0 ) {
-		arkan_redirect( $back, 'invalid', 'error' );
+		return new WP_Error( 'invalid' );
 	}
 	if ( ( $phone && ! arkan_is_valid_phone( $phone ) ) || ( $whatsapp && ! arkan_is_valid_phone( $whatsapp ) ) ) {
-		arkan_redirect( $back, 'phone_invalid', 'error' );
+		return new WP_Error( 'phone_invalid' );
 	}
 
-	$auto   = (bool) arkan_setting( 'auto_approve_listings' ) || current_user_can( 'arkan_moderate' );
+	$auto   = (bool) arkan_setting( 'auto_approve_listings' ) || user_can( $user_id, 'arkan_moderate' );
 	$status = $auto ? 'publish' : 'pending';
 	$postarr = array(
 		'post_type'    => 'marketplace_listing',
@@ -381,11 +405,11 @@ function arkan_handle_save_listing() {
 		}
 		$res = wp_update_post( $postarr, true );
 	} else {
-		$postarr['post_author'] = get_current_user_id();
+		$postarr['post_author'] = $user_id;
 		$res = wp_insert_post( $postarr, true );
 	}
 	if ( is_wp_error( $res ) ) {
-		arkan_redirect( $back, 'invalid', 'error' );
+		return new WP_Error( 'invalid' );
 	}
 	$id = (int) $res;
 
@@ -405,6 +429,36 @@ function arkan_handle_save_listing() {
 	update_post_meta( $id, '_am_seller_verified', arkan_is_verified_profile( arkan_user_profile_id( (int) get_post_field( 'post_author', $id ) ) ) ? 1 : 0 );
 	if ( ! $is_edit || ! empty( $p['duration'] ) ) {
 		update_post_meta( $id, '_am_expires', time() + $days * DAY_IN_SECONDS );
+	}
+	return $id;
+}
+
+function arkan_notify_pending_listing( $id ) {
+	if ( 'pending' === get_post_status( $id ) ) {
+		wp_mail( get_option( 'admin_email' ), 'أركان ميتال: عرض جديد بانتظار المراجعة', get_the_title( $id ) . "\n" . admin_url( 'admin.php?page=arkan-moderation' ) );
+	}
+}
+
+function arkan_handle_save_listing() {
+	$back = arkan_back_url( arkan_page_url( 'add' ) );
+	if ( ! isset( $_POST['_am_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['_am_nonce'] ), 'arkan_save_listing' ) ) {
+		arkan_redirect( $back, 'forbidden', 'error' );
+	}
+	if ( ! current_user_can( 'arkan_trade' ) ) {
+		arkan_redirect( $back, 'forbidden', 'error' );
+	}
+	if ( 'approved' !== arkan_account_status() ) {
+		arkan_redirect( $back, 'not_approved', 'error' );
+	}
+	if ( ! arkan_rate_limit( 'save_listing', 20, HOUR_IN_SECONDS ) ) {
+		arkan_redirect( $back, 'rate_limited', 'error' );
+	}
+
+	$p       = wp_unslash( $_POST );
+	$is_edit = isset( $p['listing_id'] ) && absint( $p['listing_id'] ) > 0;
+	$id      = arkan_save_listing_fields( $p, get_current_user_id(), $is_edit ? absint( $p['listing_id'] ) : 0 );
+	if ( is_wp_error( $id ) ) {
+		arkan_redirect( $back, $id->get_error_code(), 'error' );
 	}
 
 	// Remove images the user unticked.
@@ -431,9 +485,7 @@ function arkan_handle_save_listing() {
 		delete_post_thumbnail( $id );
 	}
 
-	if ( 'pending' === get_post_status( $id ) ) {
-		wp_mail( get_option( 'admin_email' ), 'أركان ميتال: عرض جديد بانتظار المراجعة', $title . "\n" . admin_url( 'admin.php?page=arkan-moderation' ) );
-	}
+	arkan_notify_pending_listing( $id );
 	arkan_redirect( arkan_dashboard_url( 'listings' ), 'publish' === get_post_status( $id ) ? 'listing_published' : 'listing_saved' );
 }
 

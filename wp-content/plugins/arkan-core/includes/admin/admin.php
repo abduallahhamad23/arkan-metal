@@ -239,7 +239,7 @@ function arkan_admin_prices() {
 	$focus = isset( $_GET['instrument'] ) ? absint( $_GET['instrument'] ) : 0;
 	echo '<div class="wrap arkan-admin"><h1>تحديث أسعار المعادن <a class="page-title-action" href="' . esc_url( admin_url( 'post-new.php?post_type=metal_price' ) ) . '">مؤشر جديد</a></h1>';
 	arkan_admin_notice();
-	echo '<div class="notice notice-info"><p><strong>سياسة الأسعار:</strong> لا يتم توليد أي سعر تلقائيًا. السعر الذي تدخله هنا يظهر للزوار كـ"سعر استرشادي" مع وقت التحديث والمصدر، ولا يُعرض كسعر "مباشر" إلا إذا جاء من مصدر API فوري مفعّل.</p></div>';
+	echo '<div class="notice notice-info"><p><strong>سياسة الأسعار:</strong> لا يتم توليد أي سعر تلقائيًا. السعر الذي تدخله هنا يظهر للزوار مع وقت التحديث والمصدر (أسعار السوق المحلي توصف بأنها ليست سعر تعاقد؛ أسعار البورصة العالمية لا توصف بأنها استرشادية)، ولا يُعرض كسعر "مباشر" إلا إذا جاء من مصدر API فوري مفعّل.</p></div>';
 
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . wp_nonce_field( 'arkan_admin_prices_bulk', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="arkan_admin_prices_bulk">';
 	echo '<table class="widefat striped am-price-admin"><thead><tr><th>المؤشر</th><th>المصدر</th><th>آخر سعر</th><th>آخر تحديث</th><th>الحالة</th><th>سعر جديد</th><th>التحقق</th><th>رابط المصدر / ملاحظة</th></tr></thead><tbody>';
@@ -250,9 +250,9 @@ function arkan_admin_prices() {
 		echo '<td>' . esc_html( $src ? $src['name'] : '—' ) . '</td>';
 		echo '<td>' . ( null !== $s['price'] ? esc_html( arkan_number( $s['price'], 2 ) ) : '—' ) . '</td>';
 		echo '<td>' . ( $s['updated_ts'] ? esc_html( wp_date( 'Y-m-d H:i', $s['updated_ts'] ) ) : '—' ) . '</td>';
-		echo '<td>' . esc_html( arkan_price_status_label( $s['status'] ) ) . '</td>';
+		echo '<td>' . esc_html( arkan_price_status_label( $s['status'], $s['market'] ) ) . '</td>';
 		echo '<td><input type="number" step="any" min="0" name="price[' . (int) $i['id'] . ']" style="width:120px" dir="ltr"></td>';
-		echo '<td>' . arkan_select( 'verification[' . (int) $i['id'] . ']', array( 'indicative' => 'استرشادي', 'verified' => 'موثّق من مصدر' ), 'indicative' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<td>' . arkan_select( 'verification[' . (int) $i['id'] . ']', array( 'indicative' => 'سعر سوق', 'verified' => 'موثّق من مصدر' ), 'indicative' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '<td><input type="url" name="source_url[' . (int) $i['id'] . ']" placeholder="https://" dir="ltr" style="width:160px"> <input type="text" name="note[' . (int) $i['id'] . ']" placeholder="ملاحظة" style="width:140px"></td></tr>';
 	}
 	echo '</tbody></table><p><label>وقت السعر: <input type="datetime-local" name="recorded_at" value="' . esc_attr( wp_date( 'Y-m-d\TH:i' ) ) . '"></label> ';
@@ -357,7 +357,8 @@ function arkan_admin_sources() {
 		arkan_mb_row( 'رابط الـ API', '<input type="url" class="large-text" dir="ltr" name="url" value="' . esc_attr( $s['url'] ) . '" placeholder="https://api.provider.com/latest?symbols=XAU,ALU&access_key={key}"><p class="description">استخدم <code>{key}</code> لإدراج المفتاح في الرابط.</p>' );
 		arkan_mb_row( 'ترويسة المصادقة', '<input type="text" dir="ltr" name="auth_header" value="' . esc_attr( $s['auth_header'] ) . '" placeholder="x-access-token">' );
 		arkan_mb_row( 'مفتاح API', '<input type="password" dir="ltr" class="regular-text" name="auth_value" value="" autocomplete="new-password" placeholder="' . ( $s['auth_value'] ? '•••••••• (محفوظ — اتركه فارغًا للإبقاء)' : '' ) . '">' );
-		arkan_mb_row( 'الفاصل الزمني (دقائق)', '<input type="number" min="5" name="interval" value="' . esc_attr( $s['interval'] ) . '">' );
+		arkan_mb_row( 'الفاصل الزمني (دقائق)', '<input type="number" min="1" name="interval" value="' . esc_attr( $s['interval'] ) . '"><p class="description">1 = كل دقيقة (للأسعار المباشرة). كل جلب يُحسب من حصة طلباتك لدى المزود.</p>' );
+		arkan_mb_row( 'مسار وقت السعر في JSON', '<input type="text" dir="ltr" name="time_path" value="' . esc_attr( $s['time_path'] ) . '" placeholder="timestamps.metal"><p class="description">اختياري: يُستخدم وقت التسعير من المزود بدلًا من وقت الجلب.</p>' );
 		arkan_mb_row( 'خيارات', '<label><input type="checkbox" name="enabled" value="1"' . checked( $s['enabled'], 1, false ) . '> مفعّل</label><br><label><input type="checkbox" name="is_live" value="1"' . checked( $s['is_live'], 1, false ) . '> المزود يقدم أسعارًا فورية (يسمح بعرض شارة "مباشر")</label><br><label><input type="checkbox" name="verified" value="1"' . checked( $s['verified'], 1, false ) . '> مصدر موثّق ومعتمد من الإدارة</label>' );
 	}
 	arkan_mb_row( 'رابط المصدر العام', '<input type="url" class="regular-text" dir="ltr" name="public_url" value="' . esc_attr( $s['public_url'] ) . '"><p class="description">يظهر للزوار كإحالة للمصدر.</p>' );
@@ -386,9 +387,10 @@ add_action( 'admin_post_arkan_admin_source_save', function () {
 	) );
 	if ( 'manual' !== $id ) {
 		$new['type']        = 'json_api';
-		$new['url']         = esc_url_raw( $p['url'] ?? '' );
+		$new['url']         = str_replace( 'ARKANKEYTOKEN', '{key}', esc_url_raw( str_replace( '{key}', 'ARKANKEYTOKEN', $p['url'] ?? '' ) ) );
+		$new['time_path']   = preg_replace( '/[^A-Za-z0-9_.\-]/', '', $p['time_path'] ?? '' );
 		$new['auth_header'] = preg_replace( '/[^A-Za-z0-9\-_]/', '', $p['auth_header'] ?? '' );
-		$new['interval']    = max( 5, absint( $p['interval'] ?? 60 ) );
+		$new['interval']    = max( 1, absint( $p['interval'] ?? 60 ) );
 		$new['enabled']     = empty( $p['enabled'] ) ? 0 : 1;
 		$new['is_live']     = empty( $p['is_live'] ) ? 0 : 1;
 		$new['verified']    = empty( $p['verified'] ) ? 0 : 1;

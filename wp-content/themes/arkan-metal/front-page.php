@@ -28,21 +28,21 @@ $news = new WP_Query( array(
 	'no_found_rows'  => true,
 ) );
 $cats = array(
-	'aluminum-profiles' => array( 'تجارة الألومنيوم', arkan_page_url( 'aluminum' ) ),
-	'aluminum-scrap'    => array( 'خردة الألومنيوم', '' ),
-	'iron-scrap'        => array( 'خردة الحديد', '' ),
-	'iron-steel'        => array( 'الحديد والصلب', '' ),
-	'copper'            => array( 'النحاس', '' ),
-	'other-metals'      => array( 'المعادن الأخرى', '' ),
+	'aluminum-billets'     => array( 'بيليت ألومنيوم', '' ),
+	'aluminum-profiles'    => array( 'قطاعات ألومنيوم', '' ),
+	'aluminum-scrap'       => array( 'إسكراب ألومنيوم', '' ),
+	'aluminum-ingots'      => array( 'قوالب ألومنيوم', '' ),
+	'aluminum-cables'      => array( 'كابلات ألومنيوم أرضي', '' ),
+	'aluminum-accessories' => array( 'إكسسوارات ألومنيوم', '' ),
 );
 ?>
 
 <section class="am-hero" <?php echo $hero ? 'style="--am-hero-img:url(' . esc_url( $hero ) . ')"' : ''; ?>>
 	<div class="am-container am-hero__inner">
 		<div>
-			<span class="am-eyebrow">سوق المعادن في مكان واحد</span>
-			<h1>منصة أركان ميتال... <span>بوابتك لتجارة المعادن والخردة</span></h1>
-			<p class="am-hero__lead">تابع أسعار المعادن، اكتشف فرص البيع والشراء، وتواصل مباشرة مع التجار والموردين في السوق المصري.</p>
+			<span class="am-eyebrow"><?php echo esc_html( ARKAN_SLOGAN ); ?></span>
+			<h1>أركان ميتال... <span>بوابتك لتجارة الألومنيوم</span></h1>
+			<p class="am-hero__lead">تابع سعر الألومنيوم في البورصة وأسعار السوق المحلي، اكتشف فرص البيع والشراء، وتواصل مباشرة مع التجار والموردين في مصر.</p>
 			<div class="am-hero__ctas">
 				<a class="am-btn am-btn--primary am-btn--lg" href="<?php echo esc_url( arkan_market_url() ); ?>">استكشف السوق</a>
 				<a class="am-btn am-btn--light am-btn--lg" href="<?php echo esc_url( arkan_page_url( 'add' ) ); ?>">اعرض منتجك للبيع</a>
@@ -50,20 +50,20 @@ $cats = array(
 			</div>
 			<form class="am-hero__search" role="search" action="<?php echo esc_url( arkan_market_url() ); ?>" method="get">
 				<label class="screen-reader-text" for="am-hero-q">ابحث في السوق</label>
-				<input id="am-hero-q" type="search" name="q" placeholder="ابحث عن خردة ألومنيوم، حديد تسليح، نحاس...">
+				<input id="am-hero-q" type="search" name="q" placeholder="ابحث عن بيليت، قطاعات، إسكراب، قوالب ألومنيوم...">
 				<button class="am-btn am-btn--secondary" type="submit"><?php echo arkan_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>بحث</button>
 			</form>
 		</div>
 		<aside class="am-hero__panel" aria-label="ملخص الأسعار">
-			<h2><span>مؤشرات السوق المصري</span><a href="<?php echo esc_url( arkan_page_url( 'prices' ) ); ?>" style="color:var(--am-gold);font-size:14px">التفاصيل</a></h2>
+			<h2><span>أسعار الألومنيوم – السوق المحلي</span><a href="<?php echo esc_url( arkan_page_url( 'prices' ) ); ?>" style="color:var(--am-gold);font-size:14px">التفاصيل</a></h2>
 			<ul>
-				<?php foreach ( array_slice( $snaps, 0, 6 ) as $s ) : ?>
+				<?php foreach ( array_slice( $snaps, 0, 7 ) as $s ) : ?>
 					<li>
 						<span><?php echo esc_html( arkan_label( 'metals', $s['metal'], $s['title'] ) ); ?></span>
 						<?php if ( null !== $s['price'] ) : ?>
 							<span><span class="am-mini-price num"><?php echo esc_html( arkan_format_price( $s['price'] ) ); ?></span> <small style="color:#AEB6BF"><?php echo esc_html( arkan_unit_label( $s['currency'], $s['unit'] ) ); ?></small> <?php echo arkan_change_html( $s['change'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 						<?php else : ?>
-							<span style="color:#AEB6BF;font-size:14px">بانتظار سعر موثّق</span>
+							<span style="color:#AEB6BF;font-size:14px">بانتظار التحديث</span>
 						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
@@ -76,27 +76,27 @@ $cats = array(
 	<div class="am-container">
 		<div class="am-section__head">
 			<div>
-				<span class="am-eyebrow">أسعار المعادن اليوم</span>
-				<h2>مؤشرات أسعار السوق</h2>
-				<p>كل سعر يظهر بمصدره ووقت تحديثه. لا نعرض أسعارًا بدون مصدر.</p>
+				<span class="am-eyebrow">أسعار الألومنيوم اليوم</span>
+				<h2>أسعار السوق المحلي</h2>
+				<p>منتجات الألومنيوم في السوق المصري، كل سعر بمصدره ووقت تحديثه. سعر بورصة لندن في الشريط العلوي.</p>
 			</div>
 			<a class="am-btn am-btn--ghost" href="<?php echo esc_url( arkan_page_url( 'prices' ) ); ?>">لوحة الأسعار الكاملة</a>
 		</div>
 		<div class="am-price-grid">
 			<?php
-			foreach ( array_slice( $snaps, 0, 6 ) as $s ) {
+			foreach ( array_slice( $snaps, 0, 7 ) as $s ) {
 				echo arkan_price_card( $s ); // phpcs:ignore WordPress.Security.EscapeOutput
 			}
 			?>
 		</div>
-		<p class="am-disclaimer">الأسعار المعروضة استرشادية لأغراض المتابعة، ولا تمثل سعر تعاقد ملزم. يتم الاتفاق على السعر النهائي مباشرة بين البائع والمشتري.</p>
+		<p class="am-disclaimer">أسعار السوق المحلي ينشرها فريق أركان ميتال لأغراض المتابعة ولا تمثل سعر تعاقد ملزم. يتم الاتفاق على السعر النهائي مباشرة بين البائع والمشتري.</p>
 	</div>
 </section>
 
 <section class="am-section am-section--alt">
 	<div class="am-container">
 		<div class="am-section__head">
-			<div><span class="am-eyebrow">أقسام السوق</span><h2>تصفح حسب نوع المعدن</h2></div>
+			<div><span class="am-eyebrow">أقسام السوق</span><h2>تصفح منتجات الألومنيوم</h2></div>
 			<a class="am-btn am-btn--ghost" href="<?php echo esc_url( arkan_market_url() ); ?>">كل الأقسام</a>
 		</div>
 		<div class="am-cat-grid">

@@ -23,11 +23,31 @@ function arkan_source_defaults() {
 		'auth_header' => '',         // e.g. "x-access-token" or "Authorization"
 		'auth_value'  => '',         // secret; stored in options, never output
 		'interval'    => 60,         // minutes between fetches
+		'time_path'   => '',         // JSON path to the quote time (ISO 8601), e.g. "timestamps.metal"
 		'enabled'     => 0,
 		'is_live'     => 0,          // provider delivers real-time quotes
 		'verified'    => 0,          // admin vouches for the provider
 		'notes'       => '',
 	);
+}
+
+/**
+ * metals.dev preset for official LME prices (USD per metric ton).
+ * Disabled until an API key is saved in ARKAN → Price sources.
+ */
+function arkan_metals_dev_source() {
+	return array_merge( arkan_source_defaults(), array(
+		'name'       => 'بورصة لندن للمعادن (LME) عبر metals.dev',
+		'type'       => 'json_api',
+		'url'        => 'https://api.metals.dev/v1/latest?api_key={key}&currency=USD&unit=mt',
+		'public_url' => 'https://metals.dev',
+		'interval'   => 1,
+		'time_path'  => 'timestamps.metal',
+		'enabled'    => 0,
+		'is_live'    => 1,
+		'verified'   => 1,
+		'notes'      => 'أسعار بورصة لندن للمعادن الرسمية. يتطلب اشتراكًا مدفوعًا في metals.dev يشمل أسعار LME.',
+	) );
 }
 
 function arkan_default_sources() {
@@ -37,8 +57,9 @@ function arkan_default_sources() {
 			'type'     => 'manual',
 			'enabled'  => 1,
 			'verified' => 1,
-			'notes'    => 'أسعار استرشادية يدخلها فريق أركان ميتال بناءً على مدخلات سوقية موثقة.',
+			'notes'    => 'أسعار السوق المحلي يدخلها فريق أركان ميتال بناءً على مدخلات سوقية موثقة.',
 		) ),
+		'metals_dev' => arkan_metals_dev_source(),
 	);
 }
 
@@ -276,22 +297,30 @@ function arkan_price_snapshot( $instrument ) {
 	return $snap;
 }
 
-function arkan_price_status_label( $status ) {
+/**
+ * @param string $status Snapshot status.
+ * @param string $market Instrument market: international prices are official exchange
+ *                       prices and are never called "indicative".
+ */
+function arkan_price_status_label( $status, $market = '' ) {
 	$map = array(
 		'live'    => 'مباشر',
 		'updated' => 'محدّث',
-		'manual'  => 'سعر استرشادي',
+		'manual'  => 'international' === $market ? 'سعر البورصة' : 'سعر السوق المحلي',
 		'stale'   => 'آخر سعر متاح',
-		'none'    => 'بانتظار مصدر بيانات',
+		'none'    => 'international' === $market ? 'بانتظار ربط البورصة' : 'بانتظار مصدر بيانات',
 	);
 	return $map[ $status ] ?? $status;
 }
 
-function arkan_verification_label( $v ) {
+function arkan_verification_label( $v, $market = '' ) {
+	if ( 'international' === $market ) {
+		return 'unverified' === $v ? 'غير مُراجع' : 'سعر بورصة رسمي';
+	}
 	$map = array(
 		'verified'   => 'مصدر موثّق',
 		'unverified' => 'غير مُراجع',
-		'indicative' => 'استرشادي – ليس سعر تعاقد',
+		'indicative' => 'سعر سوق – ليس سعر تعاقد',
 	);
 	return $map[ $v ] ?? $v;
 }
@@ -398,8 +427,20 @@ function arkan_fetch_source( $source_id ) {
 		$result['errors'][] = 'HTTP ' . wp_remote_retrieve_response_code( $res );
 	} else {
 		$json = json_decode( wp_remote_retrieve_body( $res ), true );
+		$quote_at = '';
+		if ( is_array( $json ) && $source['time_path'] ) {
+			$t = arkan_json_path( $json, $source['time_path'] );
+			$t = is_string( $t ) ? strtotime( $t ) : false;
+			// Use the provider's quote time, unless it is in the future or unparseable.
+			if ( $t && $t <= time() + 300 ) {
+				$quote_at = gmdate( 'Y-m-d H:i:s', min( $t, time() ) );
+			}
+		}
 		if ( ! is_array( $json ) ) {
 			$result['errors'][] = 'استجابة JSON غير صالحة.';
+		} elseif ( isset( $json['status'] ) && in_array( $json['status'], array( 'failure', 'error' ), true ) ) {
+			// Provider-reported error (e.g. metals.dev: invalid key, quota exceeded, plan without LME).
+			$result['errors'][] = trim( 'المزود رفض الطلب: ' . sanitize_text_field( (string) ( $json['error_code'] ?? '' ) ) . ' ' . sanitize_text_field( (string) ( $json['error_message'] ?? '' ) ) );
 		} else {
 			$posts = get_posts( array(
 				'post_type'      => 'metal_price',
@@ -420,8 +461,15 @@ function arkan_fetch_source( $source_id ) {
 					$price = 1 / $price;
 				}
 				$price *= $inst['multiplier'];
+				// Same quote as last time (market closed, provider not updated): don't store a duplicate.
+				$last = arkan_latest_records( $inst['id'], 1 );
+				if ( $quote_at && $last && $last[0]->recorded_at === $quote_at && abs( (float) $last[0]->price - $price ) < 0.000001 ) {
+					++$result['ok'];
+					continue;
+				}
 				$r = arkan_add_price_record( $inst['id'], array(
 					'price'        => $price,
+					'recorded_at'  => $quote_at,
 					'source_id'    => $source_id,
 					'data_type'    => $source['is_live'] ? 'live' : 'updated',
 					'verification' => $source['verified'] ? 'verified' : 'unverified',
@@ -444,18 +492,37 @@ function arkan_fetch_source( $source_id ) {
 	return $result;
 }
 
-add_action( 'arkan_fetch_prices', function () {
+/**
+ * Fetch every enabled API source whose interval has passed.
+ * Runs from WP-Cron and, for live prices, when visitors load the ticker (see REST /ticker),
+ * so a 1-minute source stays fresh without a real server cron. A short lock stops
+ * parallel visitors from spending the provider quota twice.
+ */
+function arkan_fetch_due_sources() {
+	if ( get_transient( 'arkan_fetch_lock' ) ) {
+		return;
+	}
 	$status = (array) get_option( 'arkan_source_status', array() );
+	$due    = array();
 	foreach ( arkan_get_sources() as $id => $s ) {
 		if ( 'json_api' !== $s['type'] || ! $s['enabled'] || ! $s['url'] ) {
 			continue;
 		}
 		$last = $status[ $id ]['time'] ?? 0;
-		if ( time() - $last >= max( 5, (int) $s['interval'] ) * MINUTE_IN_SECONDS - 30 ) {
-			arkan_fetch_source( $id );
+		if ( time() - $last >= max( 1, (int) $s['interval'] ) * MINUTE_IN_SECONDS - 5 ) {
+			$due[] = $id;
 		}
 	}
-} );
+	if ( ! $due ) {
+		return;
+	}
+	set_transient( 'arkan_fetch_lock', 1, 45 );
+	foreach ( $due as $id ) {
+		arkan_fetch_source( $id );
+	}
+	delete_transient( 'arkan_fetch_lock' );
+}
+add_action( 'arkan_fetch_prices', 'arkan_fetch_due_sources' );
 
 /** Ticker / homepage helper: snapshots for instruments flagged for the homepage (or all Egyptian). */
 function arkan_home_price_snapshots() {
