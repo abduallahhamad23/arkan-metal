@@ -88,8 +88,13 @@
 				.then(function (r) { return r.ok ? r.json() : null; })
 				.then(function (data) {
 					if (!data || !data.items) { return; }
-					var html = data.items.filter(function (s) { return s.price !== null; }).map(function (s) {
-						return '<span class="am-ticker__item">' + (s.image ? '<img class="am-ticker__img" src="' + esc(s.image) + '" alt="" width="18" height="18"> ' : '') + '<span title="' + esc(s.title) + '">' + esc(s.metal_label || s.title) + '</span> <b class="num">' + esc(fmt(s.price)) + '</b> <small>' + esc(s.unit_label) + '</small> ' + change(s.change) +
+					// Every metal stays listed; one with no price yet says so instead of showing a number.
+					var html = data.items.map(function (s) {
+						var head = '<span class="am-ticker__item">' + (s.image ? '<img class="am-ticker__img" src="' + esc(s.image) + '" alt="" width="18" height="18"> ' : '') + '<span title="' + esc(s.title) + '">' + esc(s.metal_label || s.title) + '</span> ';
+						if (s.price === null || s.price === undefined) {
+							return head + '<span class="am-live am-live--none">بانتظار السعر</span></span>';
+						}
+						return head + '<b class="num">' + esc(fmt(s.price)) + '</b> <small>' + esc(s.unit_label) + '</small> ' + change(s.change) +
 							' <span class="am-live am-live--' + esc(s.status) + '">' + esc(s.status_label) + '</span></span>';
 					}).join('');
 					if (html) { track.innerHTML = html; }

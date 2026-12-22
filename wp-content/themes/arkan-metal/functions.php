@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARKAN_THEME_VERSION', '1.2.1' );
+define( 'ARKAN_THEME_VERSION', '1.2.2' );
 if ( ! defined( 'ARKAN_SLOGAN' ) ) {
 	define( 'ARKAN_SLOGAN', 'نحول المعدن إلى قيمة' );
 }
