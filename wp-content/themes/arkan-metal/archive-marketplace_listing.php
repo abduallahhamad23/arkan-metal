@@ -8,7 +8,7 @@ get_header();
 global $wp_query;
 $term   = is_tax() ? get_queried_object() : null;
 $action = $term ? get_term_link( $term ) : arkan_market_url();
-$title  = $term ? ( is_tax( 'governorate' ) ? 'عروض المعادن والخردة في ' . $term->name : $term->name ) : 'سوق المعادن والخردة';
+$title  = $term ? ( is_tax( 'governorate' ) ? 'عروض الألومنيوم في ' . $term->name : $term->name ) : 'عروض الألومنيوم والخردة';
 $sub    = $term && $term->description ? $term->description : 'عروض بيع وطلبات شراء من تجار ومصانع وموردين في جميع محافظات مصر. تواصل مباشرة واتفق على السعر والكمية.';
 $crumbs = $term ? array( 'السوق' => arkan_market_url(), $term->name => '' ) : array( 'السوق' => '' );
 

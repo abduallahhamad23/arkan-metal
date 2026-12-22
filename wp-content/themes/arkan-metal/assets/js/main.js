@@ -13,20 +13,28 @@
 		});
 	}
 
-	// Mobile navigation + filters drawer.
-	toggler('.am-menu-toggle', function () { return document.getElementById('am-nav'); });
-	toggler('.am-filters__toggle', function () { return document.getElementById('am-filters'); });
+	// Mobile navigation drawer.
+	var nav = document.getElementById('am-nav');
+	var navBtn = document.querySelector('.am-menu-toggle');
+	function setNav(open, focusBtn) {
+		if (!nav || !navBtn) { return; }
+		nav.classList.toggle('is-open', open);
+		document.body.classList.toggle('am-nav-open', open);
+		navBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+		navBtn.setAttribute('aria-label', open ? 'إغلاق القائمة' : 'فتح القائمة');
+		if (!open && focusBtn) { navBtn.focus(); }
+	}
+	if (nav && navBtn) {
+		navBtn.addEventListener('click', function () { setNav(!nav.classList.contains('is-open')); });
+		nav.addEventListener('click', function (e) { if (e.target.closest('a')) { setNav(false); } });
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && nav.classList.contains('is-open')) { setNav(false, true); }
+		});
+		window.matchMedia('(min-width: 1181px)').addEventListener('change', function (m) { if (m.matches) { setNav(false); } });
+	}
 
-	// Close the mobile menu with Escape.
-	document.addEventListener('keydown', function (e) {
-		if (e.key !== 'Escape') { return; }
-		var nav = document.getElementById('am-nav');
-		if (nav && nav.classList.contains('is-open')) {
-			nav.classList.remove('is-open');
-			var b = document.querySelector('.am-menu-toggle');
-			if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
-		}
-	});
+	// Filters drawer.
+	toggler('.am-filters__toggle', function () { return document.getElementById('am-filters'); });
 
 	// Sort select navigates to the pre-built URL.
 	document.querySelectorAll('[data-am-sort]').forEach(function (sel) {

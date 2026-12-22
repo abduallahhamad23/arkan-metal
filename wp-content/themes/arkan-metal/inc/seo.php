@@ -32,7 +32,7 @@ add_filter( 'document_title_separator', function () {
 
 add_filter( 'document_title_parts', function ( $parts ) {
 	if ( is_front_page() ) {
-		$parts['title']   = 'أركان ميتال – سوق المعادن والخردة في مصر';
+		$parts['title']   = 'أركان ميتال – بوابتك لتجارة المعادن';
 		$parts['tagline'] = 'سعر الألومنيوم اليوم – البورصة والسوق المحلي';
 	} elseif ( is_post_type_archive( 'marketplace_listing' ) ) {
 		$parts['title'] = 'سوق بيع وشراء الخردة والمعادن في مصر';

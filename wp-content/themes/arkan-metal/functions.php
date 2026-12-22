@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARKAN_THEME_VERSION', '1.2.0' );
+define( 'ARKAN_THEME_VERSION', '1.2.1' );
 if ( ! defined( 'ARKAN_SLOGAN' ) ) {
 	define( 'ARKAN_SLOGAN', 'نحول المعدن إلى قيمة' );
 }
@@ -68,13 +68,14 @@ function arkan_theme_default_menu() {
 	if ( ! function_exists( 'arkan_page_url' ) ) {
 		return;
 	}
+	// Short labels so the whole menu fits on one line on a laptop screen.
 	$items = array(
 		home_url( '/' )                                         => 'الرئيسية',
-		get_post_type_archive_link( 'marketplace_listing' )    => 'سوق المعادن والخردة',
 		arkan_page_url( 'aluminum' )                            => 'سوق الألومنيوم',
-		arkan_page_url( 'prices' )                              => 'أسعار المعادن',
+		get_post_type_archive_link( 'marketplace_listing' )    => 'العروض',
+		arkan_page_url( 'prices' )                              => 'الأسعار',
 		get_post_type_archive_link( 'trader_profile' )         => 'دليل التجار',
-		get_post_type_archive_link( 'market_news' )            => 'أخبار السوق',
+		get_post_type_archive_link( 'market_news' )            => 'الأخبار',
 		arkan_page_url( 'about' )                               => 'من نحن',
 		arkan_page_url( 'contact' )                             => 'تواصل معنا',
 	);
