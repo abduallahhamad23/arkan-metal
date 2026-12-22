@@ -74,9 +74,12 @@ function arkan_price_card( $s ) {
 	?>
 	<article class="am-price-card<?php echo null === $s['price'] ? ' am-price-card--empty' : ''; ?>">
 		<div class="am-price-card__head">
-			<div>
+			<div class="am-price-card__title">
+				<?php echo arkan_product_img( $s['metal'], 'am-price-card__img', 44 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<div>
 				<h3 class="am-price-card__name"><?php echo esc_html( $name ); ?></h3>
 				<span class="am-price-card__market"><?php echo esc_html( arkan_label( 'markets', $s['market'] ) ); ?></span>
+				</div>
 			</div>
 			<?php echo arkan_live_badge( $s['status'], $s['market'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		</div>
@@ -168,4 +171,33 @@ function arkan_social_links() {
 		}
 	}
 	return $out ? '<div class="am-social">' . $out . '</div>' : '';
+}
+
+/*
+ * Product pictures. Put a file named after the product key in assets/images/products/
+ * (webp, png, jpg or svg) and it replaces the drawn icon on the site and is sent to the app.
+ * The key list is in assets/images/products/README.md.
+ */
+add_filter( 'arkan_product_image', function ( $url, $key ) {
+	static $found = array();
+	if ( $url || ! preg_match( '/^[a-z0-9_-]+$/', $key ) ) {
+		return $url;
+	}
+	if ( ! isset( $found[ $key ] ) ) {
+		$found[ $key ] = '';
+		foreach ( array( 'webp', 'png', 'jpg', 'jpeg', 'svg' ) as $ext ) {
+			$rel = 'assets/images/products/' . $key . '.' . $ext;
+			if ( file_exists( get_theme_file_path( $rel ) ) ) {
+				$found[ $key ] = add_query_arg( 'v', filemtime( get_theme_file_path( $rel ) ), get_theme_file_uri( $rel ) );
+				break;
+			}
+		}
+	}
+	return $found[ $key ];
+}, 10, 2 );
+
+/** <img> for a product picture, or '' when there is none. */
+function arkan_product_img( $key, $class, $size = 40 ) {
+	$src = function_exists( 'arkan_product_image' ) ? arkan_product_image( $key ) : '';
+	return $src ? '<img class="' . esc_attr( $class ) . '" src="' . esc_url( $src ) . '" alt="" width="' . (int) $size . '" height="' . (int) $size . '" loading="lazy" decoding="async">' : '';
 }

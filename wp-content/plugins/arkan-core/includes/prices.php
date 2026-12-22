@@ -37,7 +37,7 @@ function arkan_source_defaults() {
  */
 function arkan_metals_dev_source() {
 	return array_merge( arkan_source_defaults(), array(
-		'name'       => 'بورصة لندن للمعادن (LME) عبر metals.dev',
+		'name'       => 'البورصات العالمية عبر metals.dev',
 		'type'       => 'json_api',
 		'url'        => 'https://api.metals.dev/v1/latest?api_key={key}&currency=USD&unit=mt',
 		'public_url' => 'https://metals.dev',
@@ -460,7 +460,8 @@ function arkan_fetch_source( $source_id ) {
 				if ( $inst['invert'] ) {
 					$price = 1 / $price;
 				}
-				$price *= $inst['multiplier'];
+				// Round to the 4 decimals the price table stores (otherwise e.g. 2649.99999… is cut to 2649.9999).
+				$price = round( $price * $inst['multiplier'], 4 );
 				// Same quote as last time (market closed, provider not updated): don't store a duplicate.
 				$last = arkan_latest_records( $inst['id'], 1 );
 				if ( $quote_at && $last && $last[0]->recorded_at === $quote_at && abs( (float) $last[0]->price - $price ) < 0.000001 ) {

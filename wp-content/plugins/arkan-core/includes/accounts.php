@@ -180,7 +180,7 @@ add_action( 'admin_post_arkan_save_profile', function () {
 	$about    = sanitize_textarea_field( $p['about'] ?? '' );
 	$cats     = array_map( 'sanitize_title', (array) ( $p['categories'] ?? array() ) );
 
-	if ( ! $name || ! $business || ! array_key_exists( $btype, arkan_business_types() ) ) {
+	if ( ! $name || ! $business || ! array_key_exists( $btype, arkan_business_type_choices( get_post_meta( $profile_id, '_am_business_type', true ) ) ) ) {
 		arkan_redirect( $back, 'invalid', 'error' );
 	}
 	if ( ! arkan_is_valid_phone( $mobile ) || ( $whatsapp && ! arkan_is_valid_phone( $whatsapp ) ) ) {

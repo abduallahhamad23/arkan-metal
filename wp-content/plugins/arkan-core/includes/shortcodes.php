@@ -139,30 +139,18 @@ add_shortcode( 'arkan_register', function () {
 	if ( is_user_logged_in() ) {
 		return '<div class="am-alert">أنت مسجل الدخول بالفعل. <a href="' . esc_url( arkan_dashboard_url() ) . '">اذهب إلى حسابك</a></div>';
 	}
-	$cats = arkan_term_options( 'listing_category', false );
 	$html = arkan_flash() . '<div class="am-auth">';
 	$html .= arkan_form_open( 'arkan_register', 'arkan_register', false, 'am-form am-form--register' ) . arkan_spam_fields();
-	$html .= '<fieldset><legend>نوع النشاط</legend><div class="am-choice-grid">';
-	$first = true;
-	foreach ( arkan_business_types() as $k => $label ) {
-		$html .= '<label class="am-choice"><input type="radio" name="business_type" value="' . esc_attr( $k ) . '" required' . ( $first ? ' checked' : '' ) . '><span>' . esc_html( $label ) . '</span></label>';
-		$first = false;
-	}
-	$html .= '</div></fieldset>';
 	$html .= '<fieldset><legend>البيانات الأساسية</legend><div class="am-grid-2">';
+	$html .= arkan_field( 'النشاط', arkan_select( 'business_type', arkan_business_types(), '', 'required', 'اختر النشاط' ), '', true );
+	$html .= arkan_field( 'اسم الشركة / المحل', '<input type="text" name="business_name" required maxlength="120" autocomplete="organization">', '', true );
 	$html .= arkan_field( 'الاسم بالكامل', '<input type="text" name="full_name" required maxlength="100" autocomplete="name">', '', true );
-	$html .= arkan_field( 'اسم النشاط التجاري', '<input type="text" name="business_name" required maxlength="120" autocomplete="organization">', '', true );
 	$html .= arkan_field( 'رقم الموبايل', '<input type="tel" name="mobile" required dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">', '', true );
 	$html .= arkan_field( 'رقم واتساب', '<input type="tel" name="whatsapp" dir="ltr" inputmode="tel" placeholder="اتركه فارغًا لو نفس الموبايل">' );
 	$html .= arkan_field( 'البريد الإلكتروني', '<input type="email" name="email" required dir="ltr" autocomplete="email">', '', true );
 	$html .= arkan_field( 'كلمة المرور', '<input type="password" name="password" required minlength="8" autocomplete="new-password">', '8 أحرف على الأقل', true );
 	$html .= arkan_field( 'المحافظة', arkan_select( 'governorate', arkan_term_options( 'governorate' ), '', 'required', 'اختر المحافظة' ), '', true );
 	$html .= arkan_field( 'رقم السجل التجاري (اختياري)', '<input type="text" name="cr_number" maxlength="40" dir="ltr">', 'يُستخدم للتوثيق فقط ولا يظهر للعامة' );
-	$html .= '</div></fieldset>';
-	$html .= '<fieldset><legend>مجالات التجارة الرئيسية</legend><div class="am-check-grid">';
-	foreach ( $cats as $slug => $name ) {
-		$html .= '<label class="am-check"><input type="checkbox" name="categories[]" value="' . esc_attr( $slug ) . '"> ' . esc_html( $name ) . '</label>';
-	}
 	$html .= '</div></fieldset>';
 	$html .= '<label class="am-check"><input type="checkbox" name="terms" value="1" required> أوافق على <a href="' . esc_url( arkan_page_url( 'terms' ) ) . '" target="_blank">الشروط والأحكام</a> و<a href="' . esc_url( arkan_page_url( 'privacy' ) ) . '" target="_blank">سياسة الخصوصية</a></label>';
 	$html .= '<button type="submit" class="am-btn am-btn--primary am-btn--lg am-btn--block">إنشاء الحساب</button>';
@@ -416,8 +404,8 @@ function arkan_dash_profile( $uid ) {
 	$html .= arkan_field( 'شعار النشاط', '<input type="file" name="logo[]" accept="image/jpeg,image/png,image/webp">' ) . '</div>';
 	$html .= '<div class="am-grid-2">';
 	$html .= arkan_field( 'الاسم بالكامل', '<input type="text" name="full_name" required value="' . esc_attr( $user->display_name ) . '">', '', true );
-	$html .= arkan_field( 'اسم النشاط التجاري', '<input type="text" name="business_name" required value="' . esc_attr( get_the_title( $pid ) ) . '">', '', true );
-	$html .= arkan_field( 'نوع النشاط', arkan_select( 'business_type', arkan_business_types(), get_post_meta( $pid, '_am_business_type', true ) ), '', true );
+	$html .= arkan_field( 'اسم الشركة / المحل', '<input type="text" name="business_name" required value="' . esc_attr( get_the_title( $pid ) ) . '">', '', true );
+	$html .= arkan_field( 'النشاط', arkan_select( 'business_type', arkan_business_type_choices( get_post_meta( $pid, '_am_business_type', true ) ), get_post_meta( $pid, '_am_business_type', true ) ), '', true );
 	$html .= arkan_field( 'المحافظة', arkan_select( 'governorate', arkan_term_options( 'governorate' ), $gov ? $gov[0] : '' ) );
 	$html .= arkan_field( 'رقم الموبايل', '<input type="tel" name="mobile" required dir="ltr" value="' . esc_attr( get_post_meta( $pid, '_am_phone', true ) ) . '">', '', true );
 	$html .= arkan_field( 'رقم واتساب', '<input type="tel" name="whatsapp" dir="ltr" value="' . esc_attr( get_post_meta( $pid, '_am_whatsapp', true ) ) . '">' );

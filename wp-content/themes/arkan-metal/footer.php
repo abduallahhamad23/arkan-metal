@@ -25,7 +25,7 @@
 			<div>
 				<h3>الأسعار والأخبار</h3>
 				<ul>
-					<li><a href="<?php echo esc_url( arkan_page_url( 'prices' ) . '#global' ); ?>">سعر الألومنيوم في البورصة</a></li>
+					<li><a href="<?php echo esc_url( arkan_page_url( 'prices' ) . '#global' ); ?>">أسعار المعادن العالمية</a></li>
 					<li><a href="<?php echo esc_url( arkan_page_url( 'prices' ) . '#local' ); ?>">أسعار السوق المحلي</a></li>
 					<li><a href="<?php echo esc_url( get_post_type_archive_link( 'market_news' ) ); ?>">أخبار السوق</a></li>
 				</ul>

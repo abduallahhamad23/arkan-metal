@@ -85,7 +85,23 @@ function arkan_aluminum_category_slugs() {
 	);
 }
 
+/** Activities offered at registration, same list and order as the ARKAN mobile app. */
 function arkan_business_types() {
+	return array(
+		'smelting_factory'      => 'مصنع صهر وسبك معادن',
+		'extrusion_factory'     => 'مصنع سحب ألومنيوم',
+		'doors_windows_factory' => 'مصنع أبواب وشبابيك ألومنيوم',
+		'scrap_trading'         => 'تجارة إسكراب ألومنيوم',
+		'ingots_trading'        => 'تجارة قوالب ألومنيوم',
+		'profiles_trading'      => 'تجارة بروفايل ألومنيوم',
+		'accessories_trading'   => 'تجارة إكسسوارات ألومنيوم',
+		'contractor'            => 'شركة مقاولات وإنشاءات',
+		'other'                 => 'أخرى',
+	);
+}
+
+/** Activities from earlier versions: no longer offered, still shown on profiles that have them. */
+function arkan_legacy_business_types() {
 	return array(
 		'scrap_trader'                => 'تاجر خردة',
 		'aluminum_trader'             => 'تاجر ألومنيوم',
@@ -95,6 +111,40 @@ function arkan_business_types() {
 		'buyer'                       => 'مشتري',
 		'recycling'                   => 'شركة إعادة تدوير',
 	);
+}
+
+/** Activity choices for a profile form: the current list, plus the profile's own old activity if it has one. */
+function arkan_business_type_choices( $current = '' ) {
+	$types  = arkan_business_types();
+	$legacy = arkan_legacy_business_types();
+	if ( $current && ! isset( $types[ $current ] ) && isset( $legacy[ $current ] ) ) {
+		$types[ $current ] = $legacy[ $current ];
+	}
+	return $types;
+}
+
+/**
+ * Global (exchange) prices, in the same order as the ARKAN mobile app.
+ * metal => [title, metals.dev JSON path, unit, multiplier applied to the metals.dev value].
+ * The metals.dev source is requested per metric ton (unit=mt); gold and silver are shown
+ * per troy ounce, so their value is divided by 32,150.7466 ounces per ton.
+ */
+function arkan_global_metals() {
+	$per_ounce = 1 / 32150.7466;
+	return array(
+		'aluminum' => array( 'الألومنيوم – بورصة لندن (LME)', 'metals.lme_aluminum', 'ton', 1 ),
+		'gold'     => array( 'الذهب – السعر العالمي', 'metals.gold', 'ounce', $per_ounce ),
+		'silver'   => array( 'الفضة – السعر العالمي', 'metals.silver', 'ounce', $per_ounce ),
+		'copper'   => array( 'النحاس – بورصة لندن (LME)', 'metals.lme_copper', 'ton', 1 ),
+	);
+}
+
+/**
+ * Picture for a product, metal or category key (e.g. "aluminum-billets", "gold", "al_scrap").
+ * The theme supplies the files; returns '' when there is no picture, so callers keep their icon.
+ */
+function arkan_product_image( $key ) {
+	return (string) apply_filters( 'arkan_product_image', '', (string) $key );
 }
 
 function arkan_units() {
@@ -144,14 +194,17 @@ function arkan_local_aluminum_products() {
 /** Every metal key the price engine knows. Older keys stay so archived instruments keep their labels. */
 function arkan_metals() {
 	return array_merge(
-		array( 'aluminum' => 'الألومنيوم' ),
+		array(
+			'aluminum' => 'الألومنيوم',
+			'gold'     => 'الذهب',
+			'silver'   => 'الفضة',
+			'copper'   => 'النحاس',
+		),
 		arkan_local_aluminum_products(),
 		array(
 			'fx_usd_egp'     => 'سعر الدولار (جنيه)',
 			// Switched off for now (kept for history).
-			'gold'           => 'الذهب',
 			'iron'           => 'الحديد',
-			'copper'         => 'النحاس',
 			'iron_scrap'     => 'خردة الحديد',
 			'aluminum_scrap' => 'خردة الألومنيوم',
 		)
@@ -185,6 +238,9 @@ function arkan_currencies() {
 
 function arkan_label( $dict, $key, $fallback = '' ) {
 	$map = call_user_func( 'arkan_' . $dict );
+	if ( 'business_types' === $dict ) {
+		$map += arkan_legacy_business_types();
+	}
 	if ( ! isset( $map[ $key ] ) ) {
 		return $fallback;
 	}

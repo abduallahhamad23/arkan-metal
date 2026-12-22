@@ -41,8 +41,8 @@ $cats = array(
 	<div class="am-container am-hero__inner">
 		<div>
 			<span class="am-eyebrow"><?php echo esc_html( ARKAN_SLOGAN ); ?></span>
-			<h1>أركان ميتال... <span>بوابتك لتجارة الألومنيوم</span></h1>
-			<p class="am-hero__lead">تابع سعر الألومنيوم في البورصة وأسعار السوق المحلي، اكتشف فرص البيع والشراء، وتواصل مباشرة مع التجار والموردين في مصر.</p>
+			<h1>أركان ميتال... <span>بوابتك لتجارة المعادن</span></h1>
+			<p class="am-hero__lead">تابع أسعار المعادن العالمية لحظة بلحظة وأسعار الألومنيوم في السوق المحلي، اكتشف فرص البيع والشراء، وتواصل مباشرة مع التجار والموردين في مصر.</p>
 			<div class="am-hero__ctas">
 				<a class="am-btn am-btn--primary am-btn--lg" href="<?php echo esc_url( arkan_market_url() ); ?>">استكشف السوق</a>
 				<a class="am-btn am-btn--light am-btn--lg" href="<?php echo esc_url( arkan_page_url( 'add' ) ); ?>">اعرض منتجك للبيع</a>
@@ -108,7 +108,8 @@ $cats = array(
 				$count = $term ? (int) $term->count : 0;
 				?>
 				<a class="am-cat-card" href="<?php echo esc_url( is_wp_error( $url ) ? arkan_market_url() : $url ); ?>" style="--am-cat-bg:<?php echo esc_attr( $style[1] ); ?>">
-					<span class="am-cat-card__icon"><?php echo arkan_icon( $style[0] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+					<?php $img = arkan_product_img( $slug, 'am-cat-card__img', 56 ); ?>
+					<span class="am-cat-card__icon<?php echo $img ? ' am-cat-card__icon--img' : ''; ?>"><?php echo $img ? $img : arkan_icon( $style[0] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					<strong><?php echo esc_html( $c[0] ); ?></strong>
 					<span><?php echo $count ? esc_html( sprintf( '%s عرض متاح', number_format_i18n( $count ) ) ) : 'تصفح العروض'; ?></span>
 				</a>

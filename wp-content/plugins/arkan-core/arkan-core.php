@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Arkan Core – أركان ميتال
  * Description:       منطق الأعمال لمنصة أركان ميتال: سوق المعادن والخردة، دليل التجار، محرك الأسعار، التسجيل ولوحات التحكم والإشراف.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            ARKAN METAL
@@ -13,8 +13,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARKAN_VERSION', '1.1.0' );
-define( 'ARKAN_CONTENT_VERSION', '1.1.0' );
+define( 'ARKAN_VERSION', '1.2.0' );
+define( 'ARKAN_CONTENT_VERSION', '1.2.0' );
 define( 'ARKAN_SLOGAN', 'نحول المعدن إلى قيمة' );
 define( 'ARKAN_DB_VERSION', '1.0.0' );
 define( 'ARKAN_FILE', __FILE__ );

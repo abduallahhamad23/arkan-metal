@@ -81,13 +81,13 @@
 				.then(function (data) {
 					if (!data || !data.items) { return; }
 					var html = data.items.filter(function (s) { return s.price !== null; }).map(function (s) {
-						return '<span class="am-ticker__item">' + esc(s.title) + ' <b class="num">' + esc(fmt(s.price)) + '</b> <small>' + esc(s.unit_label) + '</small> ' + change(s.change) +
+						return '<span class="am-ticker__item">' + (s.image ? '<img class="am-ticker__img" src="' + esc(s.image) + '" alt="" width="18" height="18"> ' : '') + '<span title="' + esc(s.title) + '">' + esc(s.metal_label || s.title) + '</span> <b class="num">' + esc(fmt(s.price)) + '</b> <small>' + esc(s.unit_label) + '</small> ' + change(s.change) +
 							' <span class="am-live am-live--' + esc(s.status) + '">' + esc(s.status_label) + '</span></span>';
 					}).join('');
 					if (html) { track.innerHTML = html; }
 				})
 				.catch(function () { /* keep the last prices shown */ });
 		};
-		setInterval(refresh, 60000);
+		setInterval(refresh, 30000);
 	}
 })();

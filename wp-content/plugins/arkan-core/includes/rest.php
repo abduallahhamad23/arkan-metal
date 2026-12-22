@@ -22,6 +22,7 @@ function arkan_rest_snapshot( $snap ) {
 		'currency'     => $snap['currency'],
 		'unit'         => $snap['unit'],
 		'unit_label'   => arkan_unit_label( $snap['currency'], $snap['unit'] ),
+		'image'        => arkan_product_image( $snap['metal'] ),
 		'price'        => $snap['price'],
 		'change'       => $snap['change'],
 		'change_day'   => $snap['change_day'],

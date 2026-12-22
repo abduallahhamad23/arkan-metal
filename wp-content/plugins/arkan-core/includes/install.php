@@ -136,11 +136,52 @@ function arkan_install_instruments() {
 	if ( get_option( 'arkan_instruments_seeded' ) ) {
 		return;
 	}
-	arkan_insert_instrument( 'الألومنيوم – بورصة لندن (LME)', 'aluminum', 'international', 'USD', 'ton', 0, 'metals_dev', 'metals.lme_aluminum' );
+	arkan_install_global_instruments();
 	arkan_install_local_aluminum_instruments();
 	arkan_insert_instrument( 'الدولار الأمريكي مقابل الجنيه', 'fx_usd_egp', 'egypt', 'EGP', 'unit', 50 );
 	update_option( 'arkan_instruments_seeded', 1 );
 	update_option( 'arkan_content_version', ARKAN_CONTENT_VERSION );
+}
+
+/**
+ * Global prices in the app's order (aluminum, gold, silver, copper), all from the metals.dev
+ * source. Creates missing ones; an existing one is published again and put in order, and is
+ * pointed at metals.dev only if it is still a plain manual instrument (admin changes are kept).
+ */
+function arkan_install_global_instruments() {
+	$order = 0;
+	foreach ( arkan_global_metals() as $metal => $def ) {
+		$existing = get_posts( array(
+			'post_type'      => 'metal_price',
+			'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+			'posts_per_page' => 1,
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				array( 'key' => '_am_metal', 'value' => $metal ),
+				array( 'key' => '_am_market', 'value' => 'international' ),
+			),
+		) );
+		if ( ! $existing ) {
+			$id = arkan_insert_instrument( $def[0], $metal, 'international', 'USD', $def[2], $order, 'metals_dev', $def[1] );
+			if ( $id ) {
+				update_post_meta( $id, '_am_multiplier', $def[3] );
+			}
+		} else {
+			$p = $existing[0];
+			wp_update_post( array( 'ID' => $p->ID, 'post_status' => 'publish', 'menu_order' => $order ) );
+			if ( 'manual' === get_post_meta( $p->ID, '_am_source_id', true ) && ! get_post_meta( $p->ID, '_am_source_path', true ) ) {
+				wp_update_post( array( 'ID' => $p->ID, 'post_title' => $def[0] ) );
+				update_post_meta( $p->ID, '_am_source_id', 'metals_dev' );
+				update_post_meta( $p->ID, '_am_source_path', $def[1] );
+				update_post_meta( $p->ID, '_am_currency', 'USD' );
+				update_post_meta( $p->ID, '_am_unit', $def[2] );
+				update_post_meta( $p->ID, '_am_multiplier', $def[3] );
+				delete_post_meta( $p->ID, '_am_invert' );
+			}
+		}
+		++$order;
+	}
 }
 
 /**
@@ -186,6 +227,10 @@ function arkan_install_local_aluminum_instruments() {
  * - iron and copper categories are removed when empty, otherwise hidden;
  * - aluminum categories renamed/added to match the app;
  * - slogan and About page text updated when they still hold the old default text.
+ *
+ * Content update 1.2.0 (runs on 1.0 and 1.1 sites):
+ * - global prices = aluminum, gold, silver, copper (app order), all from metals.dev;
+ * - activities replaced by the app's list; old activities with a clear match are moved over.
  */
 function arkan_upgrade_content() {
 	$from = get_option( 'arkan_content_version', '1.0.0' );
@@ -193,6 +238,18 @@ function arkan_upgrade_content() {
 		return;
 	}
 
+	if ( version_compare( $from, '1.1.0', '<' ) ) {
+		arkan_upgrade_content_110();
+	}
+	if ( version_compare( $from, '1.2.0', '<' ) ) {
+		arkan_upgrade_content_120();
+	}
+
+	update_option( 'arkan_content_version', ARKAN_CONTENT_VERSION );
+	arkan_audit( 'content_upgrade', 'system', 0, $from . ' → ' . ARKAN_CONTENT_VERSION );
+}
+
+function arkan_upgrade_content_110() {
 	// Price sources: add the metals.dev preset.
 	$sources = (array) get_option( 'arkan_price_sources', array() );
 	if ( $sources && ! isset( $sources['metals_dev'] ) ) {
@@ -252,9 +309,31 @@ function arkan_upgrade_content() {
 	if ( $about && false !== strpos( (string) get_post_field( 'post_content', $about ), 'أركان ميتال منصة رقمية تهدف إلى تطوير تجارة المعادن والخردة' ) ) {
 		wp_update_post( array( 'ID' => $about, 'post_content' => arkan_about_intro_content() ) );
 	}
+}
 
-	update_option( 'arkan_content_version', ARKAN_CONTENT_VERSION );
-	arkan_audit( 'content_upgrade', 'system', 0, $from . ' → ' . ARKAN_CONTENT_VERSION );
+function arkan_upgrade_content_120() {
+	$sources = (array) get_option( 'arkan_price_sources', array() );
+	if ( $sources && ! isset( $sources['metals_dev'] ) ) {
+		$sources['metals_dev'] = arkan_metals_dev_source();
+		update_option( 'arkan_price_sources', $sources, false );
+	}
+	if ( isset( $sources['metals_dev']['name'] ) && 'بورصة لندن للمعادن (LME) عبر metals.dev' === $sources['metals_dev']['name'] ) {
+		$sources['metals_dev']['name'] = 'البورصات العالمية عبر metals.dev';
+		update_option( 'arkan_price_sources', $sources, false );
+	}
+	arkan_install_global_instruments();
+
+	// Old activities with a one-to-one match in the app's list.
+	$moves = array(
+		'scrap_trader'                => 'scrap_trading',
+		'aluminum_accessories_trader' => 'accessories_trading',
+	);
+	foreach ( $moves as $old => $new ) {
+		$ids = get_posts( array( 'post_type' => 'trader_profile', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => '_am_business_type', 'meta_value' => $old ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		foreach ( $ids as $id ) {
+			update_post_meta( $id, '_am_business_type', $new );
+		}
+	}
 }
 
 /** Intro paragraph of the About page (the theme adds vision, mission, values and products). */

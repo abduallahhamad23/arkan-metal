@@ -20,7 +20,7 @@ Show `message` to the user as it is.
 | Method & path | What it returns |
 |---|---|
 | `GET /config` | App setup data: the fields below |
-| `GET /ticker` | Global exchange prices (LME aluminum). Poll every 60 s. |
+| `GET /ticker` | Global prices in app order: aluminum, gold, silver, copper. Poll every 30–60 s. |
 | `GET /prices?group=global` | Same as the ticker, with the full price snapshot |
 | `GET /prices?group=local` | The 7 local aluminum products, in app order |
 | `GET /prices/{id}/history?from=YYYY-MM-DD&to=YYYY-MM-DD&unit=kg&currency=USD` | Chart points for one product |
@@ -30,11 +30,13 @@ Show `message` to the user as it is.
 
 `GET /config` returns:
 - `slogan`
-- `activities`: the registration "نوع النشاط" list, as `[{key,label}]`
-- `categories`: a tree of `[{slug,name,children:[…]}]`
+- `activities`: the registration "النشاط" list (same as the app), as `[{key,label}]`
+- `categories`: a tree of `[{slug,name,image,children:[…]}]`
 - `governorates`, `units`, `conditions`, `delivery`
-- `local_products`
+- `local_products` and `global_metals`: `[{key,label,image}]`
 - `register_url` and `contact`
+
+`image` is a picture URL, or `""` when no picture has been added (show your own icon then). Price items also carry `image`.
 
 Build the app's pickers from `/config` rather than hard-coding them. Then a change on the website reaches the app with no app update.
 
@@ -103,7 +105,7 @@ Writes are rate-limited to 20 per hour.
 
 ## 4. Prices: where they come from
 
-- **Global (top bar):** LME aluminum from **metals.dev**, configured in *ARKAN → مصادر الأسعار → metals.dev*.
+- **Global (top bar):** aluminum and copper (LME), gold and silver (world spot price, per troy ounce), all from **metals.dev**, configured in *ARKAN → مصادر الأسعار → metals.dev*.
   - Paste the API key there and tick "مفعّل".
   - LME prices need a metals.dev plan that includes "LME Metal Prices" (the Gold plan, as of Dec 2026).
   - With the interval set to 1 minute, the site asks the provider at most once a minute, about 43,000 requests a month.

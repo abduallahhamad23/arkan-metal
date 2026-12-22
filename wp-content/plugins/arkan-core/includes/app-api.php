@@ -69,9 +69,9 @@ function arkan_app_category_tree() {
 	$last = null;
 	foreach ( $flat as $slug => $name ) {
 		if ( 0 === strpos( $name, '— ' ) && null !== $last ) {
-			$tree[ $last ]['children'][] = array( 'slug' => $slug, 'name' => substr( $name, strlen( '— ' ) ) );
+			$tree[ $last ]['children'][] = array( 'slug' => $slug, 'name' => substr( $name, strlen( '— ' ) ), 'image' => arkan_product_image( $slug ) );
 		} else {
-			$tree[ $slug ] = array( 'slug' => $slug, 'name' => $name, 'children' => array() );
+			$tree[ $slug ] = array( 'slug' => $slug, 'name' => $name, 'image' => arkan_product_image( $slug ), 'children' => array() );
 			$last          = $slug;
 		}
 	}
@@ -123,7 +123,8 @@ add_action( 'rest_api_init', function () {
 				'units'           => arkan_app_pairs( arkan_units() ),
 				'conditions'      => arkan_app_pairs( arkan_conditions() ),
 				'delivery'        => arkan_app_pairs( arkan_delivery_options() ),
-				'local_products'  => arkan_app_pairs( arkan_local_aluminum_products() ),
+				'local_products'  => arkan_app_products( arkan_local_aluminum_products() ),
+				'global_metals'   => arkan_app_products( wp_list_pluck( arkan_global_metals(), 0 ) ),
 				'contact'         => array(
 					'phone'    => arkan_setting( 'phone' ) ?: null,
 					'whatsapp' => arkan_setting( 'whatsapp' ) ?: null,
@@ -342,3 +343,12 @@ add_action( 'rest_api_init', function () {
 		},
 	) );
 } );
+
+/** Products/metals for the app: key, label and picture URL ('' when there is none). */
+function arkan_app_products( $map ) {
+	$out = array();
+	foreach ( $map as $k => $label ) {
+		$out[] = array( 'key' => $k, 'label' => $label, 'image' => arkan_product_image( $k ) );
+	}
+	return $out;
+}

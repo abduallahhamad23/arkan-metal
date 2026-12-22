@@ -53,7 +53,7 @@ function arkan_mb_profile( $post ) {
 	$uid = (int) $m( '_am_user_id' );
 	echo '<table class="form-table">';
 	arkan_mb_row( 'حساب المستخدم', $uid ? '<a href="' . esc_url( get_edit_user_link( $uid ) ) . '">' . esc_html( get_the_author_meta( 'user_email', $uid ) ) . '</a> — ' . arkan_status_badge( arkan_account_status( $uid ) ) : '—' );
-	arkan_mb_row( 'نوع النشاط', arkan_select( 'am[_am_business_type]', arkan_business_types(), $m( '_am_business_type' ) ) );
+	arkan_mb_row( 'النشاط', arkan_select( 'am[_am_business_type]', arkan_business_type_choices( $m( '_am_business_type' ) ), $m( '_am_business_type' ) ) );
 	arkan_mb_row( 'المسؤول', '<input type="text" name="am[_am_contact_name]" value="' . esc_attr( $m( '_am_contact_name' ) ) . '">' );
 	arkan_mb_row( 'موبايل / واتساب', '<input type="text" dir="ltr" name="am[_am_phone]" value="' . esc_attr( $m( '_am_phone' ) ) . '"> <input type="text" dir="ltr" name="am[_am_whatsapp]" value="' . esc_attr( $m( '_am_whatsapp' ) ) . '">' );
 	arkan_mb_row( 'بريد التواصل', '<input type="email" dir="ltr" name="am[_am_email]" value="' . esc_attr( $m( '_am_email' ) ) . '">' );

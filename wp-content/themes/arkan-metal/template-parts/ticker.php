@@ -1,6 +1,6 @@
 <?php
 /**
- * Top bar: global exchange prices only (LME), refreshed live in the browser from REST /ticker.
+ * Top bar: global prices only (aluminum, gold, silver, copper – app order), refreshed live in the browser from REST /ticker.
  * Shows only prices that exist in the price engine — never placeholders.
  */
 defined( 'ABSPATH' ) || exit;
@@ -15,7 +15,8 @@ $snaps = array_filter( array_map( 'arkan_price_snapshot', arkan_get_instruments(
 			<?php if ( $snaps ) : ?>
 				<?php foreach ( $snaps as $s ) : ?>
 					<span class="am-ticker__item">
-						<?php echo esc_html( $s['title'] ); ?>
+						<?php echo arkan_product_img( $s['metal'], 'am-ticker__img', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<span title="<?php echo esc_attr( $s['title'] ); ?>"><?php echo esc_html( arkan_label( 'metals', $s['metal'], $s['title'] ) ); ?></span>
 						<b class="num"><?php echo esc_html( arkan_format_price( $s['price'] ) ); ?></b>
 						<small><?php echo esc_html( arkan_unit_label( $s['currency'], $s['unit'] ) ); ?></small>
 						<?php echo arkan_change_html( $s['change'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
